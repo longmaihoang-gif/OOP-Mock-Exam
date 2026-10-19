@@ -206,6 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
     tryFetchCsvFile();
     tryFetchMistakesFromServer();
     tryFetchMasteryFromServer();
+    tryFetchHistoryFromServer();
     tryLoadSecretTheme();
 });
 
@@ -235,15 +236,28 @@ async function tryFetchMistakesFromServer() {
         const res = await fetch('/api/mistakes');
         if (res.ok) {
             const serverMistakes = await res.json();
-            if (Array.isArray(serverMistakes) && serverMistakes.length > 0) {
-                const current = new Set(getMistakeQuestionIds());
-                serverMistakes.forEach(id => current.add(parseInt(id)));
-                localStorage.setItem(MISTAKES_STORAGE_KEY, JSON.stringify(Array.from(current)));
+            if (Array.isArray(serverMistakes)) {
+                localStorage.setItem(MISTAKES_STORAGE_KEY, JSON.stringify(serverMistakes));
                 updateMistakesButtonUI();
             }
         }
     } catch (e) {
         // Chế độ file:// hoặc máy chủ tĩnh không có API
+    }
+}
+
+// Đồng bộ lịch sử thi đấu từ server nếu có
+async function tryFetchHistoryFromServer() {
+    try {
+        const res = await fetch('/api/history');
+        if (res.ok) {
+            const serverHistory = await res.json();
+            if (Array.isArray(serverHistory)) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(serverHistory));
+            }
+        }
+    } catch (e) {
+        // Chế độ file:// hoặc offline
     }
 }
 
@@ -734,35 +748,39 @@ async function renderCurrentQuestion() {
 }
 
 async function prefetchCodeFile(filename) {
-    if (STATE.codeCache[filename]) return;
+    if (!filename) return;
+    const cleanPath = filename.startsWith('source/') ? filename : `source/${filename}`;
+    if (STATE.codeCache[cleanPath]) return;
     try {
-        const response = await fetch(`source/${filename}`);
+        const response = await fetch(cleanPath);
         if (response.ok) {
             const text = await response.text();
-            STATE.codeCache[filename] = text;
+            STATE.codeCache[cleanPath] = text;
         }
     } catch (e) {}
 }
 
 async function loadCodeSnippet(filename) {
-    if (STATE.codeCache[filename]) {
-        DOM.codeBlock.innerHTML = highlightCppCode(STATE.codeCache[filename]);
+    if (!filename) return;
+    const cleanPath = filename.startsWith('source/') ? filename : `source/${filename}`;
+    if (STATE.codeCache[cleanPath]) {
+        DOM.codeBlock.innerHTML = highlightCppCode(STATE.codeCache[cleanPath]);
         return;
     }
 
     DOM.codeBlock.textContent = '// Đang tải mã nguồn...';
 
     try {
-        const response = await fetch(`source/${filename}`);
+        const response = await fetch(cleanPath);
         if (response.ok) {
             const text = await response.text();
-            STATE.codeCache[filename] = text;
+            STATE.codeCache[cleanPath] = text;
             DOM.codeBlock.innerHTML = highlightCppCode(text);
         } else {
-            DOM.codeBlock.innerHTML = `<span style="color: #6A9955; font-style: italic;">// File source/${escapeHtml(filename)} chưa được tạo hoặc không tìm thấy.</span>`;
+            DOM.codeBlock.innerHTML = `<span style="color: #6A9955; font-style: italic;">// File ${escapeHtml(cleanPath)} chưa được tạo hoặc không tìm thấy.</span>`;
         }
     } catch (e) {
-        DOM.codeBlock.innerHTML = `<span style="color: #6A9955; font-style: italic;">// Không thể fetch source/${escapeHtml(filename)} qua file:// cục bộ. Hãy chạy start_arena.bat!</span>`;
+        DOM.codeBlock.innerHTML = `<span style="color: #6A9955; font-style: italic;">// Không thể fetch ${escapeHtml(cleanPath)} qua file:// cục bộ. Hãy chạy start_arena.bat!</span>`;
     }
 }
 
@@ -1379,9 +1397,7 @@ async function tryFetchMasteryFromServer() {
         if (res.ok) {
             const serverMastery = await res.json();
             if (serverMastery && typeof serverMastery === 'object') {
-                const local = getQuestionMasteryMap();
-                const merged = Object.assign({}, serverMastery, local);
-                localStorage.setItem(MASTERY_STORAGE_KEY, JSON.stringify(merged));
+                localStorage.setItem(MASTERY_STORAGE_KEY, JSON.stringify(serverMastery));
             }
         }
     } catch (e) {

@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
 =============================================================================
-  EXAM OCR & INGESTION ENGINE (VISION MULTIMODAL PIPELINE) - V2 (DEDUPLICATED)
+  EXAM OCR & INGESTION ENGINE (VISION MULTIMODAL PIPELINE) - V3 (BATCH 5 IMAGES)
   Hệ thống trích xuất và giải đề tự động từ ảnh chụp đề thi LMS (DUT)
+  - TỐI ƯU HÓA: Gom mẻ 5 ảnh / 1 lượt request (Tiết kiệm 80% Request & Quota API)
   - Đọc trực tiếp ảnh chụp màn hình LMS Bách Khoa Đà Nẵng
   - Bóc tách nhiều câu hỏi trong 1 ảnh (Multi-question handling)
   - Bộ lọc toàn vẹn (Truncation Guard: bỏ qua câu bị khuất mép ảnh)
@@ -131,9 +132,10 @@ Nhiệm vụ của bạn là phân tích ảnh chụp màn hình bài thi LMS, b
 
 QUY TẮC BẤT BIẾN:
 1. ĐỘC LẬP GIẢI ĐỀ (CRUCIAL): Bức ảnh có thể chứa vết tích tick chọn hoặc đáp án của sinh viên. MẶC KỆ VÀ BỎ QUA HOÀN TOÀN các lựa chọn này (vì có thể sinh viên làm SAI)! Bạn phải tự mình phân tích, vẽ biểu đồ Gantt, tính toán hoặc áp dụng lý thuyết để tìm ra đáp án đúng 100%.
-2. BẢO VỆ TÍNH TOÀN VẸN (TRUNCATION GUARD):
+2. BẢO VỆ TÍNH TOÀN VẸN & PHỤC HỒI CÚ PHÁP CÓ CĂN CỨ:
    - Một bức ảnh có thể chứa 1, 2, 3 hoặc nhiều câu hỏi. Hãy bóc tách TẤT CẢ các câu hỏi trọn vẹn.
    - NẾU một câu hỏi ở mép trên hoặc mép dưới bị cắt ngang (ví dụ: mất một phần đề bài, thiếu dữ liệu, hoặc không thấy đủ các lựa chọn A, B, C, D) -> BẮT BUỘC BỎ QUA câu đó. Thà bỏ sót chứ KHÔNG đoán mò!
+   - TUY NHIÊN, NẾU trong đề bài có đoạn CODE C++ bị khuyết nhẹ ở mép cú pháp (ví dụ: mép trên bị cắt khuất mất dòng `#include <iostream>` hoặc chỉ còn mẩu `...ng namespace std;`, dòng khai báo prototype bị thiếu dấu đóng `);` ở mép phải nhưng có phần định nghĩa hàm ở dưới đối ứng, hoặc thiếu dấu đóng ngoặc `}` của class/hàm): Hãy dùng QUY TẮC ĐỐI CHIẾU NỘI BỘ để phục hồi cú pháp code cho sạch đẹp trong trường 'question' (bổ sung `#include <iostream>`, `using namespace std;` đầy đủ). Tuyệt đối KHÔNG tự ý bịa thêm biến, đổi số liệu hay thay đổi logic thuật toán! Nếu code cố tình chứa lỗi biên dịch (bẫy đề thi), phải GIỮ NGUYÊN 100% lỗi đó, không được tự ý sửa lỗi giúp tác giả đề thi!
 3. CHUẨN HÓA BẢNG VÀ SƠ ĐỒ CÂY:
    - Nếu đề bài có bảng tiến trình (Arrival Time, Burst Time, Priority...), hãy chuyển thành định dạng bảng văn bản rõ ràng, dễ đọc trong trường 'question'.
    - Nếu đề bài có sơ đồ cây thư mục Linux, hãy vẽ lại bằng cây văn bản/ASCII chuẩn trong trường 'question'.
@@ -163,15 +165,33 @@ QUY TẮC BẤT BIẾN:
 Nếu bức ảnh KHÔNG có câu hỏi nào trọn vẹn, hãy trả về mảng rỗng `[]`.
 """
 
-def call_gemini_vision(api_key, image_path, preferred_model="gemini-3.8-flash", thinking_budget=8192):
-    with open(image_path, 'rb') as f:
-        img_bytes = f.read()
-    b64_data = base64.b64encode(img_bytes).decode('utf-8')
+def call_gemini_vision_batch(api_key, image_batch, preferred_model="gemini-3.8-flash", thinking_budget=8192):
+    """Gửi một mẻ gồm tối đa 5 ảnh trong cùng 1 request để tối ưu quota API"""
+    parts = [
+        {"text": "Dưới đây là một mẻ ảnh chụp màn hình bài thi LMS (tối đa 5 ảnh). Hãy phân tích toàn bộ các bức ảnh này và bóc tách tất cả các câu hỏi trọn vẹn theo đúng hướng dẫn hệ thống."}
+    ]
 
-    mime_type = "image/jpeg"
-    ext = os.path.splitext(image_path)[1].lower()
-    if ext == ".png":
-        mime_type = "image/png"
+    for img_path in image_batch:
+        filename = os.path.basename(img_path)
+        try:
+            with open(img_path, 'rb') as f:
+                img_bytes = f.read()
+            b64_data = base64.b64encode(img_bytes).decode('utf-8')
+
+            mime_type = "image/jpeg"
+            ext = os.path.splitext(img_path)[1].lower()
+            if ext == ".png":
+                mime_type = "image/png"
+
+            parts.append({"text": f"\n--- [ẢNH ĐẦU VÀO: {filename}] ---"})
+            parts.append({
+                "inlineData": {
+                    "mimeType": mime_type,
+                    "data": b64_data
+                }
+            })
+        except Exception as e:
+            print(f"   ⚠️ Lỗi đọc file {filename}: {e}")
 
     candidate_models = [preferred_model, "gemini-3.5-flash", "gemini-2.5-flash"]
     seen = set()
@@ -185,15 +205,7 @@ def call_gemini_vision(api_key, image_path, preferred_model="gemini-3.8-flash", 
         "contents": [
             {
                 "role": "user",
-                "parts": [
-                    {"text": "Hãy phân tích bức ảnh đề thi này và bóc tách danh sách câu hỏi theo đúng hướng dẫn hệ thống."},
-                    {
-                        "inlineData": {
-                            "mimeType": mime_type,
-                            "data": b64_data
-                        }
-                    }
-                ]
+                "parts": parts
             }
         ],
         "systemInstruction": {
@@ -215,11 +227,11 @@ def call_gemini_vision(api_key, image_path, preferred_model="gemini-3.8-flash", 
 
     for model_name in models_to_try:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-        print(f"   📡 Đang gửi ảnh tới model: {model_name}...")
+        print(f"   📡 Đang gửi mẻ ({len(image_batch)} ảnh) tới model: {model_name}...")
         for attempt in range(1, 3):
             try:
                 req = urllib.request.Request(url, data=req_data, headers=headers, method="POST")
-                with urllib.request.urlopen(req, timeout=90) as response:
+                with urllib.request.urlopen(req, timeout=120) as response:
                     res_body = response.read().decode('utf-8')
                     res_json = json.loads(res_body)
 
@@ -259,7 +271,7 @@ def call_gemini_vision(api_key, image_path, preferred_model="gemini-3.8-flash", 
                 err_text = e.read().decode('utf-8', errors='ignore')
                 print(f"   ⚠️ [HTTP {e.code}] ({model_name} lần {attempt}): {err_text[:90]}...")
                 if e.code == 503 or e.code == 429:
-                    time.sleep(3)
+                    time.sleep(5)
                     break
                 time.sleep(2)
             except Exception as e:
@@ -321,31 +333,35 @@ def main():
     api_key = get_api_key()
     existing_questions, current_max_id = load_existing_questions()
 
+    BATCH_SIZE = 5
+    batches = [image_files[i:i + BATCH_SIZE] for i in range(0, len(image_files), BATCH_SIZE)]
+
     print(f"📂 Tìm thấy: {len(image_files)} bức ảnh trong hàng đợi xử lý.")
+    print(f"⚡ Chế độ gom mẻ: {BATCH_SIZE} ảnh/request -> Tổng cộng {len(batches)} lượt request (Tiết kiệm 80% quota API!).")
     print(f"🎯 Ngân hàng hiện tại đang có: {len(existing_questions)} câu hỏi (Max ID: {current_max_id})")
     print(f"🤖 Mô hình ưu tiên: {preferred_model} (Thinking budget: {thinking_budget})\n")
 
     next_id = current_max_id + 1
     total_ingested = 0
 
-    for idx, img_path in enumerate(image_files, start=1):
-        filename = os.path.basename(img_path)
+    for b_idx, batch in enumerate(batches, start=1):
+        batch_names = [os.path.basename(p) for p in batch]
         print(f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-        print(f"📸 [{idx}/{len(image_files)}] Đang phân tích: {filename}...")
+        print(f"📸 [MẺ {b_idx}/{len(batches)}] Đang phân tích {len(batch)} ảnh: {', '.join(batch_names)}...")
 
-        extracted_questions, model_used = call_gemini_vision(
+        extracted_questions, model_used = call_gemini_vision_batch(
             api_key=api_key,
-            image_path=img_path,
+            image_batch=batch,
             preferred_model=preferred_model,
             thinking_budget=thinking_budget
         )
 
         if extracted_questions is None:
-            print(f"❌ Thất bại khi phân tích ảnh {filename}. Giữ nguyên ảnh trong thư mục để kiểm tra lại.")
+            print(f"❌ Thất bại khi phân tích mẻ {b_idx}. Giữ nguyên {len(batch)} ảnh trong thư mục để kiểm tra lại.")
             continue
 
         if len(extracted_questions) == 0:
-            print(f"⚠️ Không tìm thấy câu hỏi trọn vẹn nào trong ảnh.")
+            print(f"⚠️ Không tìm thấy câu hỏi trọn vẹn nào trong mẻ này.")
         else:
             print(f"✨ Trích xuất được {len(extracted_questions)} câu hỏi (qua model: {model_used}):")
             for q_idx, q in enumerate(extracted_questions, start=1):
@@ -371,14 +387,17 @@ def main():
                 next_id += 1
                 total_ingested += 1
 
-        dest_path = os.path.join(PROCESSED_IMAGES_DIR, filename)
-        try:
-            shutil.move(img_path, dest_path)
-            print(f"📦 Đã di chuyển ảnh sang: processed_images/{filename}")
-        except Exception as e:
-            print(f"⚠️ Không thể di chuyển ảnh {filename}: {e}")
+        # Dời toàn bộ ảnh trong mẻ đã xử lý sang processed_images
+        for img_path in batch:
+            filename = os.path.basename(img_path)
+            dest_path = os.path.join(PROCESSED_IMAGES_DIR, filename)
+            try:
+                shutil.move(img_path, dest_path)
+            except Exception as e:
+                print(f"⚠️ Không thể di chuyển ảnh {filename}: {e}")
+        print(f"📦 Đã di chuyển {len(batch)} ảnh sang: processed_images/")
 
-        time.sleep(2.5)
+        time.sleep(3.0)  # Cooldown an toàn giữa các mẻ để tránh rate limit RPM
 
     print("\n" + "═"*65)
     print(f"🎉 CHIẾN DỊCH KHAI QUẬT HOÀN TẤT!")

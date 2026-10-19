@@ -69,14 +69,19 @@ def get_api_key():
 # =============================================================================
 
 PROMPT_MULTI_IMAGE_INSTRUCTION = """
-Bạn là một chuyên gia OCR mã nguồn C++.
+Bạn là một chuyên gia OCR và phân tích mã nguồn C++ cấp cao.
 Dưới đây là một nhóm các bức ảnh chụp mã nguồn C++ (mỗi ảnh được gán nhãn [TÊN_FILE_ẢNH]).
 
 YÊU CẦU QUAN TRỌNG:
-1. Đối với MỖI bức ảnh, trích xuất CHÍNH XÁC và ĐẦY ĐỦ toàn bộ mã nguồn C++.
-2. BỎ QUA hoàn toàn tiêu đề câu hỏi (ví dụ: "Câu 32/45:...", "Kết quả thực hiện..."), số thứ tự câu và các lựa chọn đáp án (A, B, C, D, E...).
-3. Tuyệt đối không thêm lời bình luận, giải thích, hay ghi chú.
-4. Giữ nguyên cấu trúc thụt đầu dòng, cú pháp, biến, thư viện như trong ảnh.
+1. TRÍCH XUẤT CHÍNH XÁC: Đối với MỖI bức ảnh, trích xuất đầy đủ toàn bộ mã nguồn C++.
+2. BỎ QUA TIÊU ĐỀ & ĐÁP ÁN: Bỏ qua hoàn toàn tiêu đề câu hỏi (ví dụ: "Câu 39/50:...", "Kết quả thực hiện..."), số thứ tự câu và các lựa chọn đáp án trắc nghiệm (A, B, C, D, E...).
+3. QUY TẮC PHỤC HỒI CÚ PHÁP CÓ CĂN CỨ (DETERMINISTIC CODE RESTORATION):
+   - Đối chiếu nội bộ (Cross-Reference): Nếu một dòng khai báo (prototype) bị cắt mép (ví dụ: `friend ostream& operator<<(ostream&, const Complex` bị mất đuôi), bắt buộc phải nhìn xuống phần định nghĩa hàm ở bên dưới để phục hồi chính xác kiểu tham số và dấu đóng cú pháp thành `const Complex&);`.
+   - Đóng khung cú pháp chuẩn: Bổ sung các ký tự đóng cú pháp hiển nhiên bị khuyết ở mép ảnh (dấu chấm phẩy `;`, dấu đóng ngoặc tròn `)`, dấu đóng ngoặc nhọn `}` kết thúc class hoặc hàm `main()`, hoàn thiện `#include <iostream>`).
+4. TÔN TRỌNG BẪY LỖI BIÊN DỊCH CỦA ĐỀ THI (PRESERVE DELIBERATE COMPILE ERRORS):
+   - Đề thi C++ thường xuyên cài cắm bẫy "Lỗi biên dịch / Compile Error" (ví dụ: truy cập thuộc tính private, khởi tạo lớp trừu tượng, thiếu tham số, sai kiểu dữ liệu...).
+   - TUYỆT ĐỐI KHÔNG tự ý "sửa code cho chạy được" nếu lỗi đó nằm sẵn trong nội dung đề bài!
+   - Chỉ phục hồi những ký tự hiển nhiên bị mép ảnh cắt ngang (như dấu ngoặc nhọn kết thúc, dấu chấm phẩy ở rìa ảnh). Toàn bộ cú pháp và logic bên trong phải được giữ nguyên bản 100%, kể cả khi nó cố tình gây ra lỗi biên dịch!
 
 ĐỊNH DẠNG ĐẦU RA BẮT BUỘC:
 Trả về DUY NHẤT một mảng JSON theo cấu trúc sau:

@@ -18,3 +18,8 @@ __pycache__/
 
 # Secret GDD Millennium Theme Override (Hidden Easter Egg)
 gdd_secret*.json
+
+# User Exam State & Session History
+exam_history.json
+mastery.json
+mistakes.json

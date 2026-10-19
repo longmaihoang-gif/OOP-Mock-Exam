@@ -124,6 +124,11 @@ def clean_code_before_compile(code_str: str) -> str:
     c = re.sub(r'^\s*getch\s*\(\s*\)\s*;?', '', c, flags=re.MULTILINE)
     # Loại bỏ #include <conio.h>
     c = re.sub(r'^\s*#include\s*<conio\.h>\s*', '', c, flags=re.MULTILINE)
+    # Hỗ trợ hàm MSVC C-string (strcpy_s, strlen) để g++ biên dịch được
+    if 'strcpy_s' in c:
+        c = '#include <cstring>\n#define strcpy_s(dst, src) strcpy(dst, src)\n' + c
+    elif 'strlen' in c and '<cstring>' not in c:
+        c = '#include <cstring>\n' + c
     return c.strip()
 
 
