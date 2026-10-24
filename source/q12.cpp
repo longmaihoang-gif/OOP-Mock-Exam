@@ -1,21 +1,24 @@
 #include <iostream>
+#include <limits>
+#include <stdexcept>
 using namespace std;
 
-struct Struct
+void Func(char var_c)
 {
-public:
-    int Addition(int, int = 10);
-    double Addition(int, double);
-};
-
-int Struct::Addition(int x, int y)
-{
-    return (x *= y + 2);
+    if (var_c < numeric_limits<char>::max())
+        return invalid_argument;
 }
 
 int main()
 {
-    Struct obj;
-    cout << obj.Addition(1) << obj.Addition(3, 4);
+    try
+    {
+        Func(256);
+    }
+    catch (invalid_argument &e)
+    {
+        cerr << e.what();
+        return -1;
+    }
     return 0;
 }

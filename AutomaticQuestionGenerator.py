@@ -98,8 +98,9 @@ def get_api_key():
 def generate_exact_blueprints(total_questions, config):
     """
     Tạo ra chính xác danh sách blueprint nhiệm vụ cho từng câu hỏi:
-    - Đảm bảo chính xác 90% Code và 10% Lý thuyết theo toán học.
-    - Phân bổ độ khó và dạng câu hỏi theo đúng trọng số (Weighted Distribution).
+    - Đảm bảo chính xác tỷ lệ Code và Lý thuyết theo cấu hình config.
+    - Phân bổ độ khó và dạng câu hỏi liên kết 100% động từ prompt.json.
+    - Không hardcode bất kỳ topic_id hay candidate tĩnh nào trong code!
     """
     settings = config.get("generation_settings", {})
     code_ratio = settings.get("code_ratio", 0.9)
@@ -111,6 +112,14 @@ def generate_exact_blueprints(total_questions, config):
     })
     topics = config.get("topics", [])
     topic_ids = [t["id"] for t in topics]
+    if not topic_ids:
+        topic_ids = ["General_OOP"]
+
+    # Đọc cấu hình bổ trợ liên kết từ prompt.json
+    theory_types = settings.get("theory_compatible_types", [
+        t for t in type_weights.keys() if t != "Code_Completion"
+    ])
+    topic_affinity = settings.get("topic_affinity", {})
 
     # 1. Tính toán chính xác số câu Code và Lý thuyết
     code_count = int(round(total_questions * code_ratio))
@@ -133,26 +142,31 @@ def generate_exact_blueprints(total_questions, config):
         # Bốc ngẫu nhiên độ khó theo tỷ lệ
         diff = random.choices(diff_keys, weights=diff_vals, k=1)[0]
         
-        # Bốc ngẫu nhiên chủ đề
+        # Bốc ngẫu nhiên chủ đề cơ sở
         topic = random.choice(topic_ids)
 
         if not has_code:
-            # Câu lý thuyết thuần
-            q_type = random.choice(["Concept_Apply", "Order_Trace", "Error_Check", "Multi_Select"])
+            # Câu lý thuyết thuần: chọn từ các dạng bài tương thích lý thuyết trong config
+            available_theory_types = [t for t in theory_types if t in type_keys]
+            q_type = random.choice(available_theory_types if available_theory_types else ["Concept_Apply"])
             # Nếu là lý thuyết thì không thể là Smokescreen
             if diff == "Smokescreen":
                 diff = random.choice(["Medium", "Trap"])
         else:
             if diff == "Smokescreen":
-                # Smokescreen bắt buộc có code 30-40 dòng lồng nhau
-                q_type = random.choice(["Output", "Order_Trace", "Error_Check"])
-                smoke_candidates = [t for t in ["Composition_Has_A", "Constructors_Destructors_Lifecycle", "Const_Static_Members", "Subscript_Functor_Conversion", "Assignment_Operator_DeepCopy"] if t in topic_ids]
-                topic = random.choice(smoke_candidates if smoke_candidates else topic_ids)
+                # Smokescreen: Ưu tiên các topic có cấu trúc sâu được định nghĩa trong prompt.json
+                code_types = [t for t in ["Output", "Order_Trace", "Error_Check"] if t in type_keys]
+                q_type = random.choice(code_types if code_types else ["Output"])
+                smoke_preferred = topic_affinity.get("Smokescreen", [])
+                matched_smoke = [t for t in smoke_preferred if t in topic_ids]
+                topic = random.choice(matched_smoke if matched_smoke else topic_ids)
             else:
                 q_type = random.choices(type_keys, weights=type_vals, k=1)[0]
-                if q_type == "Calculation":
-                    calc_candidates = [t for t in ["Constructors_Destructors_Lifecycle", "Const_Static_Members", "Arithmetic_Relational_Operators", "Increment_Decrement_Operators", "IOManip_Formatting"] if t in topic_ids]
-                    topic = random.choice(calc_candidates if calc_candidates else topic_ids)
+                # Nếu dạng bài có định nghĩa topic ưu tiên trong prompt.json
+                if q_type in topic_affinity:
+                    preferred_topics = [t for t in topic_affinity[q_type] if t in topic_ids]
+                    if preferred_topics:
+                        topic = random.choice(preferred_topics)
 
         blueprints.append({
             "slot": idx + 1,
@@ -286,31 +300,47 @@ def verify_cpp_code(q_code, q_type, opt1):
             f.write(code_to_compile)
 
         comp = subprocess.run(
-            ["g++", "-std=c++11", temp_cpp, "-o", temp_exe],
+            ["g++", "-std=c++11", "-Wno-deprecated", temp_cpp, "-o", temp_exe],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10
         )
 
         is_compile_error = (comp.returncode != 0)
-        opt1_claims_error = ("lỗi biên dịch" in opt1.lower())
+        opt1_claims_compile_err = ("lỗi biên dịch" in opt1.lower() or "compile error" in opt1.lower())
+        opt1_claims_runtime_err = any(kw in opt1.lower() for kw in [
+            "runtime error", "lỗi thời gian chạy", "terminate", "abnormal", "crash", "bị sập"
+        ])
 
         if is_compile_error:
-            if opt1_claims_error:
-                return True, cleaned_code, "Lỗi biên dịch", "Xác thực: Code gây lỗi biên dịch thật sự!"
+            if opt1_claims_compile_err:
+                return True, cleaned_code, opt1, "Xác thực: Code gây lỗi biên dịch thật sự!"
             else:
                 err_snippet = comp.stderr.strip().split("\n")[0][:100]
                 return False, cleaned_code, opt1, f"Lỗi biên dịch cú pháp ngoài ý muốn: {err_snippet}"
         else:
-            if opt1_claims_error:
+            if opt1_claims_compile_err:
                 return False, cleaned_code, opt1, "Mã nguồn biên dịch thành công nhưng opt1 lại bảo 'Lỗi biên dịch'!"
 
-            # Chạy thử file thực thi để lấy stdout
+            # Chạy thử file thực thi để lấy stdout & stderr
             try:
                 run_proc = subprocess.run(
                     [temp_exe], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=4
                 )
                 actual_stdout = run_proc.stdout.strip()
+                actual_stderr = run_proc.stderr.strip()
+
+                if run_proc.returncode != 0:
+                    # Chương trình sập/kết thúc khác 0 (Unhandled exception, terminate, abort)
+                    if opt1_claims_runtime_err or q_type == "Error_Check":
+                        return True, cleaned_code, opt1, f"Xác thực: Code gây lỗi Runtime/Terminate thực tế! ({actual_stderr[:80]})"
+                    else:
+                        return False, cleaned_code, opt1, f"Mã nguồn bị crash ngoài ý muốn (returncode {run_proc.returncode})!"
+
+                # Nếu chạy thành công mã thoát 0 nhưng opt1 lại bảo sập
+                if opt1_claims_runtime_err and not opt1_claims_compile_err:
+                    return False, cleaned_code, opt1, "Mã nguồn thực thi thành công nhưng opt1 lại bảo 'Runtime Error'!"
+
                 if (q_type == "Output" or q_type == "Calculation") and actual_stdout:
-                    if actual_stdout != opt1.strip():
+                    if actual_stdout != opt1.strip() and not ("lỗi" in opt1.lower() or "error" in opt1.lower()):
                         return True, cleaned_code, actual_stdout, f"Đồng bộ opt1 theo stdout thật ({actual_stdout})"
             except subprocess.TimeoutExpired:
                 return False, cleaned_code, opt1, "Mã nguồn bị lặp vô tận (Timeout khi chạy exe)!"
@@ -450,6 +480,9 @@ def main():
             )
             req_list_text.append(slot_text)
 
+        allowed_diffs = " | ".join(f'"{d}"' for d in difficulties_dict.keys())
+        allowed_types = " | ".join(f'"{t}"' for t in types_dict.keys())
+
         batch_prompt = f"""
 Hãy tạo chính xác {len(batch)} câu hỏi trắc nghiệm tương ứng 1-đối-1 với danh sách bản thiết kế động sau:
 
@@ -458,15 +491,15 @@ Hãy tạo chính xác {len(batch)} câu hỏi trắc nghiệm tương ứng 1-�
 YÊU CẦU ĐẦU RA BẮT BUỘC:
 Trả về duy nhất 1 mảng JSON chứa {len(batch)} phần tử theo đúng response_format_schema:
 Mỗi phần tử gồm:
-- topic (string)
-- difficulty ("Easy" | "Medium" | "Trap" | "Smokescreen" | "Boss")
-- question_type ("Output" | "Order_Trace" | "Calculation" | "Error_Check" | "Concept_Apply")
+- topic (string: chọn chính xác topic_id được giao trong từng slot tương ứng)
+- difficulty ({allowed_diffs})
+- question_type ({allowed_types})
 - has_code (boolean)
 - question (string)
 - code_content (string chứa toàn bộ mã nguồn nếu has_code=true, để chuỗi rỗng nếu has_code=false)
-- opt1 (string: ĐÁP ÁN ĐÚNG 100%)
-- opt2 (string: Phương án nhiễu 1)
-- opt3 (string: Phương án nhiễu 2)
+- opt1 (string: ĐÁP ÁN ĐÚNG 100%, hoặc đáp án đúng thứ nhất nếu Multi_Select:K)
+- opt2 (string: Phương án nhiễu 1, hoặc đáp án đúng thứ 2 nếu Multi_Select:K với K >= 2)
+- opt3 (string: Phương án nhiễu 2, hoặc đáp án đúng thứ 3 nếu Multi_Select:K với K >= 3)
 - opt4 (string: Phương án nhiễu 3 hoặc rỗng)
 - opt5 (string: Phương án nhiễu 4 hoặc rỗng)
 - explanation (string: Giải thích cơ chế vì sao opt1 đúng)

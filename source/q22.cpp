@@ -1,27 +1,25 @@
 #include <iostream>
+#include <exception>
+
 using namespace std;
 
-class Base
-{
-    int x;
-public:
-    Base(int = 1);
-    int operator,(int);
-    friend int operator,(Base&, int);
-};
-
-Base::Base(int x) : x(x)
-{ }
-
-int operator,(Base& o, int x)
-{
-    return x;
+void my_unexpected() {
+    cout << "Unexpected called ";
+    exit(0);
 }
 
-int main()
-{
-    Base obj;
-    int x = 2;
-    cout << (obj, x);
+void foo() throw(int) {
+    throw 3.14;
+}
+
+int main() {
+    set_unexpected(my_unexpected);
+    try {
+        foo();
+    } catch (int) {
+        cout << "Caught int ";
+    } catch (...) {
+        cout << "Caught unknown ";
+    }
     return 0;
 }

@@ -1,47 +1,28 @@
 #include <iostream>
 using namespace std;
 
-class Complex
+void Func(int var_x)
 {
-    double R;
-    double I;
-public:
-    Complex();
-    Complex operator()(const double&, const double&);
-    Complex operator()(const double&);
-    void Func();
-};
+    int var_y = 1;
+    while (true)
+    {
+        if (var_y >= var_x)
+            throw var_y;
 
-Complex::Complex()
-: R(0), I(0)
-{
-}
-
-Complex Complex::operator()(const double& R, const double& I)
-{
-    this->R += R;
-    this->I += I;
-    return *this;
-}
-
-Complex Complex::operator()(const double& R)
-{
-    this->R += R;
-    return *this;
-}
-
-void Complex::Func()
-{
-    cout << "(" << R << ", " << I << ")";
+        cout << var_y;
+        var_y++;
+    }
 }
 
 int main()
 {
-    Complex obj_x, obj_y;
-    obj_y = obj_x(3.2, 5.3);
-    obj_x(6.5, 2.7);
-    obj_y(1.9);
-    obj_x.Func();
-    obj_y.Func();
+    try
+    {
+        Func(2);
+    }
+    catch (int e)
+    {
+        cout << "exception:" << e;
+    }
     return 0;
 }

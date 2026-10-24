@@ -1,41 +1,28 @@
 #include <iostream>
 using namespace std;
 
-class Exam
-{
+class MotorVehicle {
 public:
-    int prop;
-    Exam(int = 0);
-    int& operator[](const int&);
-    int operator[](const int&) const;
+    virtual void describe() const { cout << "MotorVehicle\n"; }
 };
 
-Exam::Exam(int prop)
-: prop(prop)
-{ }
+class Car : public MotorVehicle {
+public:
+    void describe() const override { cout << "Car\n"; }
+};
 
-int& Exam::operator[](const int& index)
-{
-    cout << "0";
-    return this->prop;
+void testDrive(int type) {
+    try {
+        if (type == 1) throw Car();
+        else throw MotorVehicle();
+    } catch (const MotorVehicle& e) {
+        cout << "Caught MotorVehicle reference\n";
+    } catch (const Car& e) {
+        cout << "Caught Car reference\n";
+    }
 }
 
-int Exam::operator[](const int& index) const
-{
-    cout << "1";
-    return this->prop;
-}
-
-void Func(const Exam& obj)
-{
-    int var_x = obj[2];
-}
-
-int main()
-{
-    Exam obj(7);
-    obj[3] = 8;
-    int var_x = obj[2];
-    Func(obj);
+int main() {
+    testDrive(1);
     return 0;
 }

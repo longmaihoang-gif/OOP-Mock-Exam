@@ -1,33 +1,22 @@
 #include <iostream>
 using namespace std;
 
-class Base
-{
-public:
-    Base();
-    Base(const Base &);
-    void operator=(const Base &);
-};
-
-Base::Base()
-{
-    cout << "A";
-}
-
-Base::Base(const Base& obj)
-{
-    cout << "B";
-}
-
-void Base::operator=(const Base& obj)
-{
-    cout << "C";
-}
-
 int main()
 {
-    Base obj1;
-    Base obj2;
-    obj2 = obj1;
+    int var_i = -12;
+    try
+    {
+        cout << "Inside try" << endl;
+        if (var_i < 0)
+        {
+            throw var_i;
+            cout << "After throw" << endl;
+        }
+    }
+    catch (int var_i)
+    {
+        cout << "Exception Caught" << endl;
+    }
+    cout << "After catch" << endl;
     return 0;
 }

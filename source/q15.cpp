@@ -1,25 +1,27 @@
 #include <iostream>
 using namespace std;
 
-class Base
+void Func_Empty() throw()
 {
-    int x;
-public:
-    Base(int = 1);
-    friend void operator<<(ostream &, Base);
-};
+    cout << "1";
+}
 
-Base::Base(int x) : x(x)
-{ }
-
-void operator<<(ostream &o, Base obj)
+void Func_Type() throw(int)
 {
-    o << obj.x;
+    cout << "2";
+    throw(1);
 }
 
 int main()
 {
-    Base obj1(2), obj2;
-    cout << obj1 << obj2;
+    try
+    {
+        Func_Empty();
+        Func_Type();
+    }
+    catch (int)
+    {
+        cout << "3";
+    }
     return 0;
 }

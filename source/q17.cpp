@@ -1,26 +1,23 @@
 #include <iostream>
 using namespace std;
 
-class Base
+void Func(int var_x, int var_y)
 {
-    int x;
-public:
-    Base(int = 1);
-    friend ostream& operator<<(Base&, ostream &);
-};
-
-Base::Base(int x) : x(x)
-{ }
-
-ostream& operator<<(Base& obj, ostream &o)
-{
-    o << obj.x;
-    return o;
+    if (var_y == 0)
+        throw "Error!";
+    else
+        cout << var_x << var_y;
 }
 
 int main()
 {
-    Base obj(2);
-    obj << cout;
+    try
+    {
+        Func(5, 0);
+    }
+    catch (char *e)
+    {
+        cout << e;
+    }
     return 0;
 }

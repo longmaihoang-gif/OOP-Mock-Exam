@@ -1,35 +1,47 @@
 #include <iostream>
 using namespace std;
 
-class ExamA {
+class Base
+{
 public:
-    virtual ~ExamA();
-    void operator delete(void*);
+    int prop_a;
+    Base();
 };
 
-ExamA::~ExamA()
+Base::Base() : prop_a(1)
 {
 }
 
-void ExamA::operator delete(void*)
-{
-    cout << "delete ExamA";
-}
-
-class ExamB : public ExamA
+class Derived : public Base
 {
 public:
-    void operator delete(void*);
+    int prop_b;
+    Derived();
 };
 
-void ExamB::operator delete(void* ptr)
+Derived::Derived() : prop_b(2)
 {
-    cout << "delete ExamB";
+}
+
+void Func()
+{
+    Derived obj;
+    throw obj;
 }
 
 int main()
 {
-    ExamA* ptr = new ExamB;
-    delete ptr;
+    try
+    {
+        Func();
+    }
+    catch (Derived e)
+    {
+        cout << e.prop_b;
+    }
+    catch (Base e)
+    {
+        cout << e.prop_a;
+    }
     return 0;
 }

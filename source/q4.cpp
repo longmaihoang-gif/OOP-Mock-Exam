@@ -1,22 +1,28 @@
 #include <iostream>
-#include <string>
 using namespace std;
 
-class Exam
+double Func(int var_x, int var_y)
 {
-public:
-    operator string();
-};
-
-Exam::operator string()
-{
-    return "ITF";
+    if (var_y == 0)
+    {
+        throw "Error!";
+    }
+    return (var_x / var_y);
 }
 
 int main()
 {
-    Exam obj;
-    string str = obj;
-    cout << str;
+    int var_x = 50;
+    int var_y = 0;
+    double var_z = 0;
+    try
+    {
+        var_z = Func(var_x, var_y);
+        cout << var_z;
+    }
+    catch (const char* e)
+    {
+        cout << e;
+    }
     return 0;
 }

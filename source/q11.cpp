@@ -1,40 +1,28 @@
 #include <iostream>
+#include <limits>
+#include <stdexcept>
 using namespace std;
 
-class Complex
+void Func(int c)
 {
-    double R, I;
-public:
-    Complex(double, double);
-    Complex(double);
-    friend Complex operator+(Complex, Complex);
-    friend ostream& operator<<(ostream&, Complex);
-};
-
-Complex::Complex(double R, double I) : R(R), I(I)
-{
-}
-
-Complex::Complex(double R)
-{
-    this->R = this->I = R;
-}
-
-Complex operator+(Complex obj1, Complex obj2)
-{
-    return Complex(obj1.R + obj2.R, obj1.I + obj2.I);
-}
-
-ostream& operator<<(ostream& o, Complex obj)
-{
-    o << obj.R << "," << obj.I;
-    return o;
+    if (c < numeric_limits<char>::max())
+        throw invalid_argument("Error!");
+    else
+    {
+        cout << "Executed";
+    }
 }
 
 int main()
 {
-    Complex obj1(3, 4);
-    Complex obj2 = obj1 + 6;
-    cout << obj2;
+    try
+    {
+        Func(256);
+    }
+    catch (invalid_argument &e)
+    {
+        cerr << e.what();
+        return -1;
+    }
     return 0;
 }

@@ -1,33 +1,17 @@
 #include <iostream>
+#include <exception>
 using namespace std;
-
-class Base
-{
-    double x;
-public:
-    Base(double = 0.0);
-    operator double();
-    operator int();
-};
-
-Base::Base(double x) : x(x)
-{ }
-
-Base::operator double()
-{
-    return this->x;
-}
-
-Base::operator int()
-{
-    return int(this->x);
-}
 
 int main()
 {
-    Base obj1(9.7), obj2(2.6);
-    double x = double(obj1);
-    int y = int(obj2);
-    cout << x << y;
+    try
+    {
+        double* ptr = new double[1000];
+        cout << "Memory allocated";
+    }
+    catch (exception & e)
+    {
+        cout << "Exception arised";
+    }
     return 0;
 }

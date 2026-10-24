@@ -1,21 +1,47 @@
 #include <iostream>
 using namespace std;
 
-int Func(int, int);
-int Func(int, int, int = 15);
+class Base
+{
+public:
+    int prop_a;
+    Base();
+};
+
+Base::Base() : prop_a(1)
+{
+}
+
+class Derived : public Base
+{
+public:
+    int prop_b;
+    Derived();
+};
+
+Derived::Derived() : prop_b(2)
+{
+}
+
+void Func()
+{
+    Derived obj;
+    throw obj;
+}
 
 int main()
 {
-    cout << Func(2, 4);
+    try
+    {
+        Func();
+    }
+    catch (Derived *e)
+    {
+        cout << e->prop_b;
+    }
+    catch (Base e)
+    {
+        cout << e.prop_a;
+    }
     return 0;
-}
-
-int Func(int x, int y)
-{
-    return x * y;
-}
-
-int Func(int x, int y, int z = 5)
-{
-    return x * y * z;
 }

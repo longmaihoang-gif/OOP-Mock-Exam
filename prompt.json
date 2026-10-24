@@ -20,113 +20,85 @@
             "Error_Check": 0.10,
             "Concept_Apply": 0.05,
             "Multi_Select": 0.10
+        },
+        "theory_compatible_types": [
+            "Concept_Apply",
+            "Order_Trace",
+            "Error_Check",
+            "Multi_Select"
+        ],
+        "topic_affinity": {
+            "Smokescreen": [
+                "Stack_Unwinding_Memory_Management",
+                "Exception_Specification_Unexpected",
+                "Inheritance_Catch_Order_Slicing"
+            ],
+            "Calculation": [
+                "Exception_Basics_Syntax",
+                "Stack_Unwinding_Memory_Management"
+            ]
         }
     },
     "topics": [
         {
-            "id": "Static_Storage_Scope",
-            "name": "Static Storage & Variable Scope",
-            "description": "Phạm vi biến toàn cục, biến cục bộ, toán tử phạm vi ::, và biến tĩnh static trong hàm (chỉ khởi tạo 1 lần duy nhất, giữ giá trị qua mọi lần gọi)."
+            "id": "Traditional_Error_vs_Exception",
+            "name": "Traditional Error Handling vs C++ Exceptions",
+            "description": "So sánh cơ chế xử lý lỗi truyền thống vs Ngoại lệ C++ (Slide 2-6): các hạn chế của xử lý lỗi truyền thống (mã lỗi qua return, biến toàn cục errno, tham số tham chiếu status &); ưu điểm của ngoại lệ (tách biệt mã xử lý lỗi ra khỏi thuật toán chính, cho phép 1 hàm thông báo nhiều loại ngoại lệ, không bắt buộc mọi hàm trung gian phải xử lý lỗi, không thể bỏ qua ngoại lệ kẻo kết thúc chương trình)."
         },
         {
-            "id": "IOManip_Formatting",
-            "name": "IOManip & Data Formatting",
-            "description": "Định dạng in với <iomanip>: setw (bùa 1 lần), setprecision (bùa vĩnh cửu, số chữ số có nghĩa vs số thực), fixed, showpoint, và kiểu liệt kê enum."
+            "id": "Exception_Basics_Syntax",
+            "name": "Exception Basics & Execution Flow (try, throw, catch)",
+            "description": "Cơ chế và cú pháp cơ bản (Slide 7-19): điểm ném ngoại lệ (throw point) với lệnh throw <object>; ném các kiểu có sẵn (int, char*, string) và lớp tự tạo; cú pháp khối try - catch; luồng điều khiển khi có lỗi vs bình thường; bắt ngoại lệ theo tham chiếu (catch (string& s)) để tăng hiệu năng và tránh slicing; kỹ thuật dùng biến cờ bool và vòng lặp do-while để yêu cầu người dùng nhập lại khi gặp ngoại lệ."
         },
         {
-            "id": "Type_Casting_Modifiers",
-            "name": "Safe Type Casting (static_cast & const_cast)",
-            "description": "Các toán tử ép kiểu an toàn trong C++: static_cast (chuyển đổi kiểu dữ liệu hợp lệ lúc biên dịch), const_cast (cơ chế duy nhất cho phép tạm thời gỡ bỏ tính hằng const của biến hoặc con trỏ), và phân biệt ép kiểu ngầm định vs tường minh."
+            "id": "Exception_Matching_Rules",
+            "name": "Exception Matching & Strict Type Matching Rules",
+            "description": "Quy tắc so khớp kiểu dữ liệu trong catch (Slide 20): kiểm tra tuần tự từ trên xuống dưới theo thứ tự liệt kê; khi tìm thấy kiểu ăn khớp thì giải quyết xong và dừng lại; tính nghiêm ngặt không ép kiểu tự động (throw float sẽ không khớp với catch(int)); đối tượng hoặc tham chiếu kiểu lớp dẫn xuất sẽ khớp với lệnh catch dành cho lớp cơ sở."
         },
         {
-            "id": "Reference_Lvalue_Rvalue",
-            "name": "References & Lvalue/Rvalue Rules",
-            "description": "Bản chất tham chiếu & (khế ước vĩnh cửu, cấm re-binding), phân biệt lvalue vs rvalue (cấm int& r = 20, cho phép const int& r = 20), hàm trả về tham chiếu ở vế trái phép gán."
+            "id": "Inheritance_Catch_Order_Slicing",
+            "name": "Inheritance Catch Order & Object Slicing Prevention",
+            "description": "Bắt ngoại lệ trong cây thừa kế (Slide 20-21, 24): quy tắc bắt buộc xếp lệnh catch cho lớp dẫn xuất (con) lên trước lớp cơ sở (cha); ví dụ cây MotorVehicle (Car, Truck): nếu để MotorVehicle lên đầu thì catch của Car và Truck sẽ không bao giờ chạy; tầm quan trọng của việc bắt bằng tham chiếu catch(Base&) để ngăn chặn hiện tượng cắt gọt đối tượng (Object Slicing) và bảo toàn thuộc tính lớp con."
         },
         {
-            "id": "Pointers_Const_Modifiers",
-            "name": "Pointers & Const Triangle",
-            "description": "Con trỏ và tam giác quỷ const: phân biệt const int* p (con trỏ hằng), int* const p (hằng con trỏ), const int* const p, toán tử -> vs (*p)., con trỏ hàm (Function Pointer)."
+            "id": "Catch_All_Wildcard",
+            "name": "Catch-All Wildcard (catch (...)) & Placement Rules",
+            "description": "Khối bắt mọi ngoại lệ catch (...) (Slide 22): khả năng bắt tất cả các loại ngoại lệ ném ra để thực hiện dọn dẹp bộ nhớ/tài nguyên trước khi kết thúc hàm; quy tắc cú pháp bất biến: catch (...) chỉ được dùng ở vị trí CUỐI CÙNG trong khối try-catch (nếu đặt trước sẽ vô hiệu hóa tất cả các lệnh catch đứng sau hoặc gây lỗi biên dịch)."
         },
         {
-            "id": "Memory_Stack_Heap",
-            "name": "Memory Management (Stack vs Heap)",
-            "description": "Cấp phát tĩnh trên Stack vs cấp phát động trên Heap (new, delete, delete[] cho mảng), bẫy con trỏ lạc (Dangling Pointer) và rò rỉ bộ nhớ (Memory Leak)."
+            "id": "Rethrow_Mechanism",
+            "name": "Re-throwing Exceptions (throw; without operand)",
+            "description": "Chuyển tiếp ngoại lệ (Slide 23-24): sử dụng từ khóa throw; độc lập (không kèm tham số) bên trong khối catch (kể cả trong catch(...)) để ném tiếp ngoại lệ lên mức thực thi cao hơn sau khi dọn dẹp dở dang; khi chuyển tiếp, các catch còn lại trong khối hiện tại bị bỏ qua; bắt bằng tham chiếu để đảm bảo ngoại lệ được chuyển tiếp nguyên vẹn không bị cắt gọt thuộc tính."
         },
         {
-            "id": "Default_Arguments_Overloading",
-            "name": "Default Arguments & Function Overloading",
-            "description": "Đối số mặc định (quy tắc liên tục từ phải sang trái, cấm bỏ trống ở giữa), đa năng hóa hàm (phân biệt bằng tham số, cấm chỉ khác kiểu trả về, bẫy gọi mơ hồ Ambiguous)."
+            "id": "Stack_Unwinding_Memory_Management",
+            "name": "Stack Unwinding & Memory Management during Exceptions",
+            "description": "Quản lý bộ nhớ và cuộn ngăn xếp Stack Unwinding (Slide 25-26): khi throw, hàm kết thúc và quyền điều khiển trả về mức trên cho đến khi gặp điểm catch; các đối tượng cấp phát tự động trên stack được tự động thu hồi (đối tượng nào constructor đã hoàn tất thì destructor sẽ được tự động gọi); các đối tượng cấp phát động qua con trỏ new (như Airport* a = new Airport) KHÔNG được tự động hủy mà phải giải phóng tường minh (bẫy rò rỉ bộ nhớ)."
         },
         {
-            "id": "Constructors_Destructors_Lifecycle",
-            "name": "Constructors, Destructor & Lifecycle",
-            "description": "Bộ ba hàm dựng (Default, Parameterized, Copy Constructor Type(const Type&)), danh sách khởi tạo `:`, hàm hủy ~Destructor, vòng đời đối tượng trong khối lệnh `{}` (Block Scope) và mảng đối tượng."
+            "id": "Standard_Exceptions_Library",
+            "name": "Standard Exception Classes (<exception> & <stdexcept>)",
+            "description": "Các lớp ngoại lệ chuẩn của C++ (Slide 28-33): thư viện <exception> với lớp cơ sở exception và phương thức ảo what(); thư viện <stdexcept> chứa 2 nhánh dẫn xuất chính có constructor nhận chuỗi string: runtime_error (gồm range_error, overflow_error, bad_alloc) và logic_error (gồm domain_error, invalid_argument, length_error, out_of_range); áp dụng invalid_argument thay thế chuỗi string thô."
         },
         {
-            "id": "Shallow_vs_Deep_Copy_Lifecycle",
-            "name": "Shallow Copy vs Deep Copy (Rule of Three)",
-            "description": "Bản chất sao chép nông (chỉ chép địa chỉ con trỏ) của constructor/toán tử gán mặc định khi lớp có cấp phát động (new[]); thảm họa con trỏ lạc (Dangling Pointer) và lỗi giải phóng trùng lặp (Double Free) khi hủy; giải pháp sao chép sâu (Deep Copy) qua Quy tắc bộ ba (Rule of Three: Destructor, Copy Constructor, Copy Assignment)."
+            "id": "Exception_Specification_Unexpected",
+            "name": "Exception Specifications & unexpected() Function",
+            "description": "Khai báo danh sách ngoại lệ của hàm (Slide 34-36): cú pháp void MyFunction(...) throw(type1, type2) ở cuối hàm/phương thức để giới hạn các kiểu ngoại lệ được phép ném; hàm cam kết không bao giờ ném ngoại lệ void MyFunction(...) throw(); hậu quả khi ném kiểu không có trong khai báo: tự động gọi hàm unexpected() (mặc định gọi terminate()); tùy biến hoạt động của unexpected() bằng hàm set_unexpected()."
         },
         {
-            "id": "Const_Static_Members",
-            "name": "Const & Static Class Members",
-            "description": "Phương thức const (chỉ đọc), đối tượng const chỉ được phép gọi hàm const; thuộc tính static (bắt buộc định nghĩa ngoài file), phương thức static không có con trỏ this."
+            "id": "Inheritance_Exception_Specification",
+            "name": "Exception Specifications in Inheritance & Polymorphism",
+            "description": "Ràng buộc khai báo ngoại lệ khi kế thừa và ghi đè phương thức ảo (Slide 37-40): nguyên lý thể hiện của D là thể hiện của B; lớp dẫn xuất D khi override phương thức ảo của B KHÔNG ĐƯỢC bổ sung kiểu ngoại lệ mới (không được ném rộng hơn B); lớp dẫn xuất ĐƯỢC PHÉP giảm bớt số loại ngoại lệ (ném hẹp hơn B); nếu phiên bản của B chỉ ném lớp dẫn xuất DE thì D không thể ném lớp cơ sở BE."
         },
         {
-            "id": "Friend_Mechanisms",
-            "name": "Friend Functions & Friend Classes",
-            "description": "Cơ chế bạn bè (hàm friend, lớp friend) cấp quyền truy cập private; tính chất 1 chiều, không bắc cầu, không kế thừa; khai báo trước (Forward Declaration)."
+            "id": "Lifecycle_Constructor_Destructor_Exceptions",
+            "name": "Exceptions in Constructors & Destructors",
+            "description": "Ngoại lệ liên quan đến hàm dựng và hàm hủy (Slide 41-42): Constructor không có giá trị trả về nên throw là cách tốt nhất để báo khởi tạo thất bại (phải dọn dẹp trước khi ném, tránh để đối tượng ở trạng thái dở dang); Destructor TUYỆT ĐỐI không nên ném ngoại lệ (nếu destructor ném ngoại lệ trực tiếp/gián tiếp thì chương trình sẽ bị kết thúc đột ngột); destructor cần tự bắt tất cả ngoại lệ từ các hàm mà nó gọi."
         },
         {
-            "id": "Composition_Has_A",
-            "name": "Composition Relationship (Has-A)",
-            "description": "Quan hệ chứa trong: thứ tự khởi tạo tuân theo thứ tự khai báo thành viên trong class; khi hủy thì lớp bao bọc hủy trước, các thành viên con hủy sau theo thứ tự ngược lại."
-        },
-        {
-            "id": "Explicit_Constructor_Conversion",
-            "name": "Explicit Constructor & Implicit Conversion",
-            "description": "Từ khóa explicit trước constructor 1 tham số nhằm ngăn chặn trình biên dịch tự động ép kiểu ngầm định khi truyền tham số hoặc khởi tạo mảng."
-        },
-        {
-            "id": "Operator_Rules_Restrictions",
-            "name": "Operator Overloading Rules & Banned Operators",
-            "description": "Quy tắc nạp chồng toán tử: chỉ nạp chồng toán tử có sẵn, giữ nguyên độ ưu tiên và số ngôi; danh sách toán tử bị cấm nạp chồng: dấu chấm ., con trỏ thành viên .*, toán tử ::, toán tử 3 ngôi ?:, sizeof, typeid."
-        },
-        {
-            "id": "Member_vs_Friend_Operators",
-            "name": "Member vs Friend Operators (Commutative Property)",
-            "description": "So sánh Member vs Friend: toán tử bắt buộc là Member (=, [], (), ->), toán tử bắt buộc là Friend (<<, >>), tính giao hoán đối xứng phép toán (2 + a vs a + 2)."
-        },
-        {
-            "id": "Stream_Extraction_Insertion_Operators",
-            "name": "Stream I/O Operators (<< & >>)",
-            "description": "Đa năng hóa toán tử nhập/xuất stream (operator<< và operator>>): bắt buộc dùng hàm friend (do toán hạng trái là ostream/istream không thuộc class), truyền và trả về tham chiếu istream&/ostream& để cho phép gọi nối chuỗi liên hoàn (cin >> a >> b; cout << a << b;)."
-        },
-        {
-            "id": "Arithmetic_Relational_Operators",
-            "name": "Arithmetic & Relational Operators",
-            "description": "Toán tử số học (+, -, *, / trả về value), toán tử gán phức hợp (+=, -= trả về tham chiếu *this), toán tử so sánh (==, !=, <, > trả về bool; C++ không tự sinh operator==)."
-        },
-        {
-            "id": "Increment_Decrement_Operators",
-            "name": "Increment & Decrement Operators (++ / --)",
-            "description": "Toán tử tăng giảm: tiền tố ++a (không tham số, tăng trước, trả về tham chiếu Type&), hậu tố a++ (tham số bù nhìn int, lưu bản sao cũ, trả về giá trị Type cũ)."
-        },
-        {
-            "id": "Subscript_Functor_Conversion",
-            "name": "Subscript, Functor & Conversion Operators",
-            "description": "Toán tử chỉ số mảng operator[] (trả về tham chiếu int& để gán a[i] = val), toán tử gọi hàm operator() (Functor), toán tử chuyển kiểu tùy biến operator double() const (không ghi kiểu trả về)."
-        },
-        {
-            "id": "Assignment_Operator_DeepCopy",
-            "name": "Assignment Operator & Deep Copy",
-            "description": "Toán tử gán operator= với 4 bước chuẩn mực: kiểm tra tự gán (this == &other), giải phóng vùng nhớ cũ (delete[]), cấp phát mới và sao chép sâu (Deep Copy), trả về *this."
-        },
-        {
-            "id": "Operator_Precedence_Associativity",
-            "name": "Operator Precedence, Associativity & Complex Expressions",
-            "description": "Độ ưu tiên và chiều kết hợp của các toán tử trong biểu thức phức hợp: phân biệt tiền tố vs hậu tố (*p++, *++p, ++*p, (*p)++), bẫy gán nối chuỗi ((a += b) += c vs a = (b += c)), độ ưu tiên dịch bit/xuất luồng so với bitwise và so sánh (cout << (a & b), a < b < c), cơ chế ngắt đoản mạch (short-circuit) của toán tử logic (&&, ||), và quy tắc thứ tự đánh giá biểu thức."
+            "id": "Termination_Mechanism",
+            "name": "Program Termination (terminate, abort & set_terminate)",
+            "description": "Cơ chế kết thúc chương trình khi xảy ra sự cố ngoại lệ (Slide 27): hàm terminate() được gọi khi không tìm thấy lệnh catch tương ứng hoặc khi có ngoại lệ ném ra trong quá trình dọn dẹp unwind (destructor ném lỗi); mặc định terminate() gọi abort() lập tức dừng tiến trình; destructor của đối tượng tĩnh & toàn cục sẽ KHÔNG được gọi; cơ chế tùy biến hàm xử lý khi sập bằng hàm set_terminate()."
         }
     ],
     "difficulties": {

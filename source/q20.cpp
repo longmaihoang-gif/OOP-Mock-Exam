@@ -1,26 +1,27 @@
 #include <iostream>
 using namespace std;
 
-class Base
-{
-    int x;
+int dtor_count = 0;
+
+class Resource {
 public:
-    Base(int = 1);
-    int operator,(int);
+    Resource() {}
+    ~Resource() { dtor_count++; }
 };
 
-Base::Base(int x) : x(x)
-{ }
-
-int Base::operator,(int x)
-{
-    return this->x;
+void process() {
+    Resource r1;
+    Resource* r2 = new Resource();
+    throw 100;
+    delete r2;
 }
 
-int main()
-{
-    Base obj;
-    int x = 2;
-    cout << obj.operator,(x);
+int main() {
+    try {
+        process();
+    } catch (...) {
+        // Bắt ngoại lệ
+    }
+    cout << dtor_count;
     return 0;
 }

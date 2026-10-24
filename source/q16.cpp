@@ -1,22 +1,36 @@
 #include <iostream>
+#include <exception>
 using namespace std;
 
-class Exam
+void FuncExp()
 {
-public:
-    int prop;
-    Exam* operator->();
-};
-
-Exam* Exam::operator->()
-{
-    return this;
+    cout << "Exception:";
+    throw;
 }
 
-int main()
+void Func() throw(int, bad_exception)
 {
-    Exam obj;
-    obj->prop = 10;
-    cout << obj.prop << obj->prop;
+    throw 'x';
+}
+
+int main(void)
+{
+    set_unexpected(FuncExp);
+    try
+    {
+        Func();
+    }
+    catch (int)
+    {
+        cout << "int";
+    }
+    catch (bad_exception be)
+    {
+        cout << "bad_exception";
+    }
+    catch (...)
+    {
+        cout << "other exception";
+    }
     return 0;
 }

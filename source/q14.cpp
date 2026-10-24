@@ -1,14 +1,36 @@
 #include <iostream>
+#include <string>
 using namespace std;
-
-ostream& operator<<(ostream& o, int var_x)
-{
-    return o;
-}
 
 int main()
 {
-    cout << 5;
-    cin.get();
+    int num = 3;
+    try
+    {
+        if (num == 1)
+        {
+            throw 5;
+        }
+        if (num == 2)
+        {
+            throw 1.1f;
+        }
+        if (num != 1 || num != 2)
+        {
+            throw string("Error!");
+        }
+    }
+    catch (int a)
+    {
+        cout << a;
+    }
+    catch (float b)
+    {
+        cout << b;
+    }
+    catch (...)
+    {
+        cout << "Error!";
+    }
     return 0;
 }
