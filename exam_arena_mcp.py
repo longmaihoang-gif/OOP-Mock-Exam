@@ -123,13 +123,19 @@ def load_question_csv():
 def get_code_content(code_file):
     if not code_file:
         return ""
-    file_path = os.path.join(SOURCE_DIR, code_file)
-    if os.path.exists(file_path):
-        try:
-            with open(file_path, "r", encoding="utf-8") as f:
-                return f.read()
-        except Exception:
-            return ""
+    clean_name = os.path.basename(code_file)
+    candidates = [
+        os.path.join(SOURCE_DIR, clean_name),
+        os.path.join(BASE_DIR, code_file),
+        os.path.join(SOURCE_DIR, code_file),
+    ]
+    for file_path in candidates:
+        if os.path.exists(file_path):
+            try:
+                with open(file_path, "r", encoding="utf-8") as f:
+                    return f.read()
+            except Exception:
+                pass
     return ""
 
 def get_max_question_id():
@@ -466,7 +472,8 @@ def tool_audit_question_bank(args):
             has_error = True
             continue
 
-        is_compile_error_intended = ("lỗi biên dịch" in q.get("correct_answer", "").lower())
+        corr_lower = q.get("correct_answer", "").lower()
+        is_compile_error_intended = ("lỗi biên dịch" in corr_lower or "compile error" in corr_lower)
         
         q_type = q.get("question_type", "")
         code_to_compile = code_content

@@ -15,7 +15,7 @@ int main()
     {
         Func(5, 0);
     }
-    catch (char* e)
+    catch (const char* e)
     {
         cout << e;
     }

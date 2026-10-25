@@ -9,7 +9,7 @@ public:
     void operator delete(void*);
 };
 
-void* ExamA::operator new(size_t size)
+void* ExamA::operator new(size_t size) throw (const char*)
 {
     void* ptr = malloc(size);
     if (ptr == 0)
@@ -30,7 +30,7 @@ public:
     void operator delete(void*, size_t) throw (const char*);
 };
 
-void ExamB::operator delete(void* ptr, size_t size)
+void ExamB::operator delete(void* ptr, size_t size) throw (const char*)
 {
     cout << "Operator delete ExamB" << endl;
     free(ptr);
