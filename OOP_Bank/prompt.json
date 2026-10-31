@@ -127,6 +127,76 @@
             "id": "Operator_Precedence_Associativity",
             "name": "Operator Precedence, Associativity & Complex Expressions",
             "description": "Độ ưu tiên và chiều kết hợp của các toán tử trong biểu thức phức hợp: phân biệt tiền tố vs hậu tố (*p++, *++p, ++*p, (*p)++), bẫy gán nối chuỗi ((a += b) += c vs a = (b += c)), độ ưu tiên dịch bit/xuất luồng so với bitwise và so sánh (cout << (a & b), a < b < c), cơ chế ngắt đoản mạch (short-circuit) của toán tử logic (&&, ||), và quy tắc thứ tự đánh giá biểu thức."
+        },
+        {
+            "id": "Inheritance_Access_Specifiers",
+            "name": "Inheritance & Access Specifiers (public/protected/private)",
+            "description": "Kế thừa đơn, các kiểu kế thừa (public, protected, private), quyền truy cập thành viên lớp cha từ lớp con và bên ngoài; gọi constructor của lớp cha thông qua danh sách khởi tạo (Initializer List Derived(...) : Base(...))."
+        },
+        {
+            "id": "Constructors_Destructors_Inheritance",
+            "name": "Constructors & Destructors Order in Inheritance",
+            "description": "Thứ tự gọi constructor và destructor trong kế thừa: Constructor lớp cha luôn chạy trước constructor lớp con; Destructor lớp con luôn chạy trước destructor lớp cha; bẫy biên dịch khi lớp cha không có constructor mặc định."
+        },
+        {
+            "id": "Polymorphism_Virtual_Functions",
+            "name": "Polymorphism & Virtual Functions (Override & VTable)",
+            "description": "Đa hình lúc chạy (Runtime Polymorphism), con trỏ/tham chiếu lớp cha trỏ tới đối tượng lớp con; từ khóa virtual, cơ chế ghi đè (override), bảng hàm ảo (vtable) và con trỏ vptr; phân biệt liên kết động (dynamic binding) vs liên kết tĩnh (static binding)."
+        },
+        {
+            "id": "Virtual_Destructor_Memory_Leak",
+            "name": "Virtual Destructor & Polymorphic Memory Leaks",
+            "description": "Hàm hủy ảo (Virtual Destructor): nguyên lý và sự cần thiết khi giải phóng đối tượng lớp con thông qua con trỏ lớp cơ sở (Base* ptr = new Derived; delete ptr;); bẫy rò rỉ bộ nhớ và hành vi không xác định (Undefined Behavior) nếu thiếu virtual destructor ở lớp cha."
+        },
+        {
+            "id": "Abstract_Classes_Pure_Virtual",
+            "name": "Pure Virtual Functions & Abstract Classes",
+            "description": "Hàm ảo thuần ảo (pure virtual function với cú pháp '= 0'), lớp cơ sở trừu tượng (Abstract Class); quy tắc cấm khởi tạo thể hiện (instance) trực tiếp từ abstract class; bắt buộc lớp con phải ghi đè toàn bộ hàm thuần ảo để trở thành lớp cụ thể."
+        },
+        {
+            "id": "Multiple_Inheritance_Diamond",
+            "name": "Multiple Inheritance & Diamond Problem (Virtual Inheritance)",
+            "description": "Đa kế thừa (Multiple Inheritance), thứ tự gọi constructor/destructor của các lớp cha theo thứ tự khai báo trong định nghĩa class; bẫy nhập nhằng tên (ambiguity) và giải pháp kế thừa ảo (virtual inheritance) giải quyết bài toán hình thoi (Diamond Problem)."
+        },
+        {
+            "id": "Function_Templates_Specialization",
+            "name": "Function Templates & Template Specialization",
+            "description": "Hàm khuôn mẫu (Function Templates), cú pháp template <typename T>, cơ chế suy diễn kiểu dữ liệu tự động (type deduction) vs truyền kiểu tường minh; chuyên biệt hóa toàn phần (Full Template Specialization) cho kiểu dữ liệu cụ thể."
+        },
+        {
+            "id": "Class_Templates_NonType_Params",
+            "name": "Class Templates & Non-Type Template Parameters",
+            "description": "Lớp khuôn mẫu (Class Templates), cú pháp định nghĩa phương thức ngoài lớp; tham số khuôn mẫu không phải kiểu (Non-type template parameters như kích thước mảng hằng số nguyên template <typename T, int Size>); bẫy cú pháp phân tách file header (.h) vs file thực thi (.cpp)."
+        },
+        {
+            "id": "Exception_Basics_Flow",
+            "name": "Exception Handling Basics (try, catch, throw)",
+            "description": "Cơ chế xử lý ngoại lệ cơ bản: cấu trúc try - catch - throw, ném các kiểu dữ liệu nguyên thủy (int, double, const char*, std::string); luồng điều khiển nhảy trực tiếp vào khối catch phù hợp và bỏ qua toàn bộ câu lệnh phía sau trong khối try."
+        },
+        {
+            "id": "Inheritance_Catch_Object_Slicing",
+            "name": "Exception Inheritance Order & Object Slicing",
+            "description": "Quy tắc bắt ngoại lệ trong cây kế thừa: bắt theo tham chiếu (catch (const Base& e)) vs bắt theo giá trị (catch (Base e)) gây hiện tượng cắt gọt đối tượng (Object Slicing); quy tắc vàng về thứ tự các khối catch (lớp con Derived BẮT BUỘC phải xếp trước lớp cha Base để không bị chặn)."
+        },
+        {
+            "id": "Stack_Unwinding_RAII",
+            "name": "Stack Unwinding & Resource Management",
+            "description": "Cơ chế giải phóng ngăn xếp (Stack Unwinding) khi xảy ra ngoại lệ: tự động gọi destructor cho các đối tượng cục bộ trên stack; bẫy rò rỉ bộ nhớ (memory leak) đối với con trỏ cấp phát động new nếu không được thu hồi kịp thời hoặc quản lý qua mô hình RAII."
+        },
+        {
+            "id": "Standard_Exceptions_Hierarchy",
+            "name": "Standard Exceptions Hierarchy (<stdexcept>)",
+            "description": "Cây phân cấp ngoại lệ chuẩn C++: std::exception -> std::logic_error / std::runtime_error (out_of_range, invalid_argument, length_error); ngoại lệ cấp phát bộ nhớ std::bad_alloc; ngoại lệ chuyển đổi std::stoi; bẫy chuỗi con std::string::substr; và toán tử dynamic_cast ném std::bad_cast khi ép kiểu tham chiếu thất bại."
+        },
+        {
+            "id": "Catch_All_Wildcard_Mechanisms",
+            "name": "Catch-All Wildcard (...) & Exception Rethrow",
+            "description": "Khối bắt mọi ngoại lệ catch (...) (Wildcard Catch): bắt buộc phải đặt ở vị trí cuối cùng trong chuỗi khối catch (đặt trước sẽ gây lỗi biên dịch Unreachable Code); cơ chế ném lại ngoại lệ (rethrow: 'throw;' không đối số bảo toàn tính đa hình vs 'throw e;' gây slicing đối tượng)."
+        },
+        {
+            "id": "STL_Containers_Basics",
+            "name": "STL Containers Basics (Vector & String)",
+            "description": "Thao tác cơ bản với các cấu trúc dữ liệu container thư viện chuẩn thường gặp trong đề thi trắc nghiệm: std::vector (phương thức assign, push_back, size, capacity, toán tử truy cập chỉ số []), chuỗi ký tự std::string."
         }
     ],
     "difficulties": {
