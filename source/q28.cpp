@@ -1,19 +1,26 @@
 #include <iostream>
-#include <string>
-#include <stdexcept>
 using namespace std;
-
-int main() {
-    string str = "Alice";
-    try {
-        cout << str.substr(2, 10) << " ";
-        cout << str.substr(6, 2) << " ";
+double division(int var_x, int var_y)
+{
+    if (var_y == 0)
+    {
+        throw "Error!";
     }
-    catch (const out_of_range& e) {
-        cout << "OutBound";
+    return (var_x / var_y);
+}
+int main()
+{
+    int var_x = 50;
+    int var_y = 0;
+    double var_z = 0;
+    try
+    {
+        var_z = division(var_x, var_y);
+        cout << var_z;
     }
-    catch (const exception& e) {
-        cout << "GeneralEx";
+    catch (const char* e)
+    {
+        cerr << e;
     }
     return 0;
 }

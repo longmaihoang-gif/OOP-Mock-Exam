@@ -1,15 +1,19 @@
 # -*- coding: utf-8 -*-
 """
 =============================================================================
-  EXAM OCR & INGESTION ENGINE (VISION MULTIMODAL PIPELINE) - V3 (BATCH 5 IMAGES)
-  Hệ thống trích xuất và giải đề tự động từ ảnh chụp đề thi LMS (DUT)
-  - TỐI ƯU HÓA: Gom mẻ 5 ảnh / 1 lượt request (Tiết kiệm 80% Request & Quota API)
-  - Đọc trực tiếp ảnh chụp màn hình LMS Bách Khoa Đà Nẵng
-  - Bóc tách nhiều câu hỏi trong 1 ảnh (Multi-question handling)
-  - Bộ lọc toàn vẹn (Truncation Guard: bỏ qua câu bị khuất mép ảnh)
+  EXAM OCR & INGESTION ENGINE (VISION MULTIMODAL PIPELINE) - V4 (DYNAMIC STITCH)
+  Hệ thống trích xuất và giải đề tự động từ ảnh chụp đề thi LMS C++ OOP (DUT)
+  - TỐI ƯU HÓA: Gom mẻ N ảnh / 1 lượt request (Tiết kiệm 80% Request & Quota API)
+  - ĐỒNG BỘ ĐỘNG VỚI PROMPT.JSON: Tự động nạp Model, Thinking Budget, Topics C++
+  - BẢO TOÀN CÂU GHÉP XUYÊN ẢNH (Cross-Image Question Reconstruction):
+    + Ghép ngay tại chỗ nếu 2 mảnh nằm cùng 1 mẻ (Intra-batch Stitching)
+    + Tự động phát hiện ảnh cụt ở cuối mẻ và gối đầu sang mẻ sau (Inter-batch Carry-Over)
+    + Tự loại bỏ câu cụt hỏng không thể cứu vãn (Orphaned Truncation Guard)
   - Giải đề độc lập (Bỏ qua lựa chọn của sinh viên trong ảnh)
+  - TỰ XÁC THỰC & PHẢN BIỆN LẠI ĐÁP ÁN (Double-Check Verification trong Thinking)
+  - Phân loại chuẩn xác: Đơn đáp án & Chọn nhiều (Multi_Select:K)
   - CHỐNG TRÙNG LẶP THÔNG MINH (Deduplication Guard: tự đối chiếu ngân hàng)
-  - Ghi chuẩn xác vào question.csv và dời ảnh sang processed_images
+  - Ghi chuẩn xác vào question.csv và dời ảnh hoàn tất sang processed_images
 =============================================================================
 """
 
@@ -63,13 +67,119 @@ def get_api_key():
     return api_key
 
 def load_prompt_config():
+    """Nạp toàn bộ cấu hình từ prompt.json (Model, Topics, Question Types, Difficulties)"""
     if os.path.exists(PROMPT_CONFIG_FILE):
         try:
             with open(PROMPT_CONFIG_FILE, 'r', encoding='utf-8') as f:
                 return json.load(f)
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"⚠️ [Cảnh báo]: Không thể đọc prompt.json ({e})")
     return {}
+
+def build_system_prompt(config):
+    """Xây dựng System Prompt động bằng cách liên kết trực tiếp với danh sách Topics và Dạng bài từ prompt.json"""
+    topics = config.get("topics", [])
+    topic_lines = []
+    if topics:
+        for t in topics:
+            t_id = t.get("id", "")
+            t_name = t.get("name", "")
+            t_desc = t.get("description", "")
+            topic_lines.append(f"- '{t_id}': {t_name}. Mô tả: {t_desc}")
+        topics_str = "\n".join(topic_lines)
+    else:
+        topics_str = "- 'OOP_General': Các khái niệm lập trình hướng đối tượng và C++ tổng quát."
+
+    q_types = config.get("question_types", {})
+    q_types_lines = []
+    if q_types:
+        for k, v in q_types.items():
+            if isinstance(v, dict):
+                q_types_lines.append(f"- '{k}': {v.get('name', '')} - {v.get('instruction', '')}")
+            else:
+                q_types_lines.append(f"- '{k}'")
+        q_types_str = "\n".join(q_types_lines)
+    else:
+        q_types_str = "- Output, Order_Trace, Calculation, Error_Check, Concept_Apply, Code_Completion, Multi_Select"
+
+    prompt = f"""Bạn là Chuyên gia Khảo thí và Giảng viên Cao cấp môn LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG VÀ C++ (OOP C++) tại Đại học Bách Khoa (DUT LMS).
+Nhiệm vụ của bạn là phân tích một mẻ ảnh chụp màn hình bài thi LMS, bóc tách toàn bộ câu hỏi và giải đề độc lập với độ chính xác học thuật 100%.
+
+QUY TẮC BẤT BIẾN:
+1. ĐỘC LẬP GIẢI ĐỀ (CRUCIAL): Bức ảnh có thể chứa vết tích tick chọn hoặc đáp án của sinh viên. MẶC KỆ VÀ BỎ QUA HOÀN TOÀN các lựa chọn này (vì có thể sinh viên làm SAI)! Bạn phải tự mình phân tích mã nguồn C++, truy vết luồng thực thi (execution flow), tính toán giá trị biến hoặc kiểm tra lỗi cú pháp/hướng đối tượng để tìm ra đáp án đúng 100%.
+
+2. BẢO VỆ TÍNH TOÀN VẸN & PHỤC HỒI CÚ PHÁP CÓ CĂN CỨ:
+   - Một bức ảnh có thể chứa 1, 2, 3 hoặc nhiều câu hỏi. Hãy bóc tách TẤT CẢ các câu hỏi trọn vẹn.
+   - TUY NHIÊN, NẾU trong đề bài có đoạn CODE C++ bị khuyết nhẹ ở mép cú pháp (ví dụ: mép trên bị cắt khuất mất dòng `#include <iostream>` hoặc chỉ còn mẩu `...ng namespace std;`, dòng khai báo prototype bị thiếu dấu đóng `);` ở mép phải nhưng có phần định nghĩa hàm ở dưới đối ứng, hoặc thiếu dấu đóng ngoặc `}}` của class/hàm): Hãy dùng QUY TẮC ĐỐI CHIẾU NỘI BỘ để phục hồi cú pháp code cho sạch đẹp trong trường 'question' (bổ sung `#include <iostream>`, `using namespace std;` đầy đủ). Tuyệt đối KHÔNG tự ý bịa thêm biến, đổi số liệu hay thay đổi logic thuật toán! Nếu code cố tình chứa lỗi biên dịch (bẫy đề thi), phải GIỮ NGUYÊN 100% lỗi đó, không được tự ý sửa lỗi giúp tác giả đề thi!
+
+3. QUY TẮC GHÉP NỐI XUYÊN ẢNH VÀ XỬ LÝ ẢNH CỤT (CROSS-IMAGE STITCHING & TRUNCATION - CRUCIAL):
+   Các bức ảnh trong mẻ được cung cấp theo đúng thứ tự thời gian/trình tự chụp liên tiếp. Một số câu hỏi dài do không vừa màn hình nên bị chụp thành 2 bức ảnh liên tiếp (ảnh trước chứa đề/code dở dang ở mép dưới, ảnh sau chứa phần code tiếp theo hoặc các phương án A, B, C, D). Hãy áp dụng bộ quy tắc 3 cấp độ:
+   - CẤP ĐỘ 1 (GHÉP NGAY TẠI CHỖ TRONG MẺ - ƯU TIÊN SỐ 1):
+     Nếu phát hiện 2 bức ảnh LIÊN TIẾP TRONG CÙNG MẺ NÀY (ví dụ Ảnh N và Ảnh N+1) là 2 mảnh ghép của cùng 1 câu hỏi:
+     -> BẮT BUỘC HỢP NHẤT (MERGE) hai mảnh này lại thành MỘT CÂU HỎI HOÀN CHỈNH DUY NHẤT để giải và trích xuất.
+     -> Tự động loại bỏ các dòng chữ/dòng code bị lặp lại (overlap) tại vết nối cuộn màn hình.
+     -> Khi câu hỏi đã được ghép và trích xuất thành công, cả 2 ảnh N và N+1 đều được tính là ĐÃ XỬ LÝ XONG. TUYỆT ĐỐI KHÔNG đưa tên ảnh N hay N+1 vào danh sách 'incomplete_images'!
+   - CẤP ĐỘ 2 (BÁO CỤT CHỜ MẺ SAU - CHỈ DÀNH CHO ẢNH CUỐI CÙNG CỦA MẺ):
+     CHỈ VÀ CHỈ KHI bức ảnh CUỐI CÙNG của mẻ hiện tại có một câu hỏi bị cắt dở dang ở mép dưới, VÀ trong mẻ này CHƯA CÓ bức ảnh tiếp theo để ghép nối:
+     -> KHÔNG đoán mò câu hỏi bị cắt đó.
+     -> Ghi tên file của bức ảnh cuối mẻ này vào mảng 'incomplete_images': ["tên_file_cuối_mẻ"]. Hệ thống Python sẽ tự động giữ lại bức ảnh này để đưa vào đầu mẻ tiếp theo nhằm ghép với bức ảnh kế tiếp.
+   - CẤP ĐỘ 3 (CỤT HOÀN TOÀN / KHÔNG KHỚP / ẢNH LỖI):
+     Nếu một câu hỏi bị cắt dở nhưng bức ảnh tiếp theo là một câu hỏi hoàn toàn khác (không phải phần tiếp theo, không khớp logic), hoặc ảnh bị mất mát dữ liệu vĩnh viễn:
+     -> BỎ QUA câu hỏi bị cắt đó (Truncation Guard).
+     -> TUYỆT ĐỐI KHÔNG đưa tên ảnh vào 'incomplete_images' (để tránh lặp vô tận).
+
+4. QUY TRÌNH TỰ XÁC THỰC & PHẢN BIỆN LẠI ĐÁP ÁN (DOUBLE-CHECK VERIFICATION - CRUCIAL):
+   Trong không gian suy nghĩ (thinking process), trước khi chốt phương án cuối cùng, bạn BẮT BUỘC thực hiện quy trình 3 bước:
+   - BƯỚC 1 (Mô phỏng luồng chạy - Dry-Run): Tự đóng vai trình biên dịch g++, lần vết từng dòng lệnh từ hàm main(), vẽ trạng thái các biến/đối tượng qua từng lời gọi hàm, constructor, destructor hoặc khối try-catch.
+   - BƯỚC 2 (Tự phản biện & Quét bẫy ngầm): Tự đặt câu hỏi xem có bẫy nào không:
+     + Có lỗi biên dịch tiềm ẩn (ví dụ: gọi hàm private, thiếu constructor mặc định, gán kiểu không tương thích)?
+     + Có bẫy Object Slicing (cắt gọt đối tượng khi bắt ngoại lệ bằng giá trị catch(Base) thay vì catch(Base&))?
+     + Có bẫy thứ tự catch (lớp cơ sở đặt trước lớp dẫn xuất làm vô hiệu hóa catch lớp con phía sau)?
+     + Nếu là câu tính toán giá trị biến, hãy tính nhẩm lại lần thứ 2 để đối chiếu kết quả.
+   - BƯỚC 3 (Kiểm tra chéo các phương án nhiễu): Phải xác định rõ lý do vì sao từng phương án gây nhiễu là SAI. Chỉ khi đáp án đúng đã vượt qua toàn bộ các bước kiểm tra này mới đưa vào 'opt1'.
+
+5. PHÂN LOẠI DẠNG BÀI (QUESTION_TYPE):
+   Các dạng bài hợp lệ:
+{q_types_str}
+   Quy tắc đóng gói đáp án:
+   - Câu trắc nghiệm chọn 1 đáp án (Radio Button): 'question_type' là một trong các dạng đơn ('Output', 'Order_Trace', 'Calculation', 'Error_Check', 'Concept_Apply', 'Code_Completion'). Trường 'opt1' là ĐÁP ÁN ĐÚNG NHẤT, 'opt2'..'opt4' là các đáp án gây nhiễu, 'opt5' để rỗng "".
+   - Câu trắc nghiệm chọn nhiều đáp án (Multi-Select, ô vuông checkbox, hoặc có chữ "chọn tất cả", "chọn các đáp án đúng"): 'question_type' BẮT BUỘC có dạng 'Multi_Select:K' (K là số lượng ý đúng từ 0 đến số phương án). K đáp án ĐÚNG phải nằm liên tiếp từ 'opt1' đến 'optK'. Các trường 'opt' còn lại là phương án gây nhiễu/bẫy.
+
+6. ĐỘ KHÓ (DIFFICULTY): Gán một trong các mức: 'Easy' | 'Medium' | 'Trap' | 'Smokescreen' | 'Boss'.
+
+7. GIẢI THÍCH CHUYÊN SÂU (EXPLANATION):
+   - Nêu rõ bản chất cơ chế của C++ và OOP (quản lý bộ nhớ, vòng đời đối tượng, con trỏ, tham chiếu, nguyên tắc kế thừa, đa hình, xử lý ngoại lệ try-catch, stack unwinding...), giải thích vì sao đáp án đúng và chỉ ra sai sót của các phương án khác.
+   - TUYỆT ĐỐI KHÔNG dùng các từ biến kỹ thuật như 'opt1', 'opt2', 'opt3', 'opt4' hay 'Ý 1', 'Ý 2' trong lời giải thích (vì client sẽ xáo trộn các đáp án A, B, C, D). Hãy trích dẫn trực tiếp nội dung hoặc khái niệm.
+
+8. PHÂN LOẠI CHỦ ĐỀ (TOPIC PHÙ HỢP):
+   Trường 'topic' BẮT BUỘC phải là chính xác một trong các 'id' chủ đề sau đây:
+{topics_str}
+
+9. QUY TẮC XUỐNG DÒNG TRUNG GIAN (INTERMEDIATE NEWLINE CONVENTION - [\\n]):
+   - Nếu trong nội dung câu hỏi ('question'), các phương án lựa chọn ('opt1'..'opt5') hoặc giải thích ('explanation') có cấu trúc nhiều dòng (ví dụ cú pháp mẫu, danh sách ý (1)(2)(3), hoặc đoạn code ngắn), hãy dùng ký hiệu `[\\n]` đại diện cho dấu xuống dòng.
+   - Giao diện MockExam sẽ tự động chuyển `[\\n]` thành dấu ngắt dòng trực quan trên màn hình.
+
+ĐỊNH DẠNG ĐẦU RA (BẮT BUỘC LÀ JSON OBJECT VỚI 2 TRƯỜNG):
+{{
+  "questions": [
+    {{
+      "topic": "Một_ID_Topic_Chính_Xác_Từ_Danh_Sách_Trên",
+      "difficulty": "Easy|Medium|Trap|Smokescreen|Boss",
+      "question_type": "Output|Order_Trace|Calculation|Error_Check|Concept_Apply|Code_Completion|Multi_Select:K",
+      "question": "Nội dung đầy đủ của câu hỏi (đã ghép trọn vẹn nếu là câu 2 ảnh)",
+      "opt1": "Nội dung đáp án đúng",
+      "opt2": "Nội dung đáp án gây nhiễu",
+      "opt3": "Nội dung đáp án gây nhiễu",
+      "opt4": "Nội dung đáp án gây nhiễu",
+      "opt5": "",
+      "explanation": "Giải thích chi tiết chuẩn mực sư phạm về cơ chế C++ OOP..."
+    }}
+  ],
+  "incomplete_images": ["tên_file_ở_cuối_mẻ_bị_cụt_chờ_mẻ_sau_nếu_có"]
+}}
+Nếu không có câu hỏi nào trọn vẹn, 'questions' là []. Nếu không có ảnh nào bị cụt chờ ghép mẻ sau, 'incomplete_images' là [].
+"""
+    return prompt
 
 def normalize_text(text):
     text = text.lower().strip()
@@ -127,48 +237,10 @@ def is_duplicate(new_q, existing_questions):
 
     return False, None
 
-SYSTEM_PROMPT = """Bạn là Chuyên gia Khảo thí và Giảng viên Cao cấp môn NGUYÊN LÝ HỆ ĐIỀU HÀNH (Operating Systems) tại Đại học Bách Khoa (DUT LMS).
-Nhiệm vụ của bạn là phân tích ảnh chụp màn hình bài thi LMS, bóc tách toàn bộ câu hỏi và giải đề độc lập với độ chính xác học thuật 100%.
-
-QUY TẮC BẤT BIẾN:
-1. ĐỘC LẬP GIẢI ĐỀ (CRUCIAL): Bức ảnh có thể chứa vết tích tick chọn hoặc đáp án của sinh viên. MẶC KỆ VÀ BỎ QUA HOÀN TOÀN các lựa chọn này (vì có thể sinh viên làm SAI)! Bạn phải tự mình phân tích, vẽ biểu đồ Gantt, tính toán hoặc áp dụng lý thuyết để tìm ra đáp án đúng 100%.
-2. BẢO VỆ TÍNH TOÀN VẸN & PHỤC HỒI CÚ PHÁP CÓ CĂN CỨ:
-   - Một bức ảnh có thể chứa 1, 2, 3 hoặc nhiều câu hỏi. Hãy bóc tách TẤT CẢ các câu hỏi trọn vẹn.
-   - NẾU một câu hỏi ở mép trên hoặc mép dưới bị cắt ngang (ví dụ: mất một phần đề bài, thiếu dữ liệu, hoặc không thấy đủ các lựa chọn A, B, C, D) -> BẮT BUỘC BỎ QUA câu đó. Thà bỏ sót chứ KHÔNG đoán mò!
-   - TUY NHIÊN, NẾU trong đề bài có đoạn CODE C++ bị khuyết nhẹ ở mép cú pháp (ví dụ: mép trên bị cắt khuất mất dòng `#include <iostream>` hoặc chỉ còn mẩu `...ng namespace std;`, dòng khai báo prototype bị thiếu dấu đóng `);` ở mép phải nhưng có phần định nghĩa hàm ở dưới đối ứng, hoặc thiếu dấu đóng ngoặc `}` của class/hàm): Hãy dùng QUY TẮC ĐỐI CHIẾU NỘI BỘ để phục hồi cú pháp code cho sạch đẹp trong trường 'question' (bổ sung `#include <iostream>`, `using namespace std;` đầy đủ). Tuyệt đối KHÔNG tự ý bịa thêm biến, đổi số liệu hay thay đổi logic thuật toán! Nếu code cố tình chứa lỗi biên dịch (bẫy đề thi), phải GIỮ NGUYÊN 100% lỗi đó, không được tự ý sửa lỗi giúp tác giả đề thi!
-3. CHUẨN HÓA BẢNG VÀ SƠ ĐỒ CÂY:
-   - Nếu đề bài có bảng tiến trình (Arrival Time, Burst Time, Priority...), hãy chuyển thành định dạng bảng văn bản rõ ràng, dễ đọc trong trường 'question'.
-   - Nếu đề bài có sơ đồ cây thư mục Linux, hãy vẽ lại bằng cây văn bản/ASCII chuẩn trong trường 'question'.
-4. PHÂN LOẠI DẠNG BÀI:
-   - Câu trắc nghiệm chọn 1 đáp án: 'question_type' là một trong các dạng: 'Calculation', 'Order_Trace', 'Concept_Apply', 'Error_Check', 'Scenario_Analysis'. Trường 'opt1' là ĐÁP ÁN ĐÚNG NHẤT, 'opt2'..'opt4' là các đáp án gây nhiễu, 'opt5' để rỗng "".
-   - Câu trắc nghiệm chọn nhiều đáp án (Multi-Select, ô vuông checkbox, hoặc có chữ "chọn tất cả"): 'question_type' có dạng 'Multi_Select:K' (K là số lượng ý đúng). K đáp án ĐÚNG phải nằm liên tiếp từ 'opt1' đến 'optK'.
-5. GIẢI THÍCH CHUYÊN SÂU (EXPLANATION):
-   - Nêu rõ bản chất cơ chế của Hệ điều hành, giải thích vì sao đáp án đúng và chỉ ra sai sót của các phương án khác.
-   - TUYỆT ĐỐI KHÔNG dùng các từ biến kỹ thuật như 'opt1', 'opt2', 'opt3', 'opt4' hay 'Ý 1', 'Ý 2' trong lời giải thích (vì client sẽ xáo trộn các đáp án A, B, C, D). Hãy trích dẫn trực tiếp nội dung hoặc khái niệm.
-6. TOPIC PHÙ HỢP: Gán một trong 15 topic chuẩn của môn học.
-
-ĐỊNH DẠNG ĐẦU RA (JSON ARRAY BẮT BUỘC):
-[
-  {
-    "topic": "Tên_Topic_Chuẩn",
-    "difficulty": "Easy|Medium|Trap|Smokescreen|Boss",
-    "question_type": "Concept_Apply|Calculation|Multi_Select:K|...",
-    "question": "Nội dung đầy đủ của câu hỏi",
-    "opt1": "Nội dung đáp án đúng",
-    "opt2": "Nội dung đáp án gây nhiễu",
-    "opt3": "Nội dung đáp án gây nhiễu",
-    "opt4": "Nội dung đáp án gây nhiễu",
-    "opt5": "",
-    "explanation": "Giải thích chi tiết chuẩn mực sư phạm..."
-  }
-]
-Nếu bức ảnh KHÔNG có câu hỏi nào trọn vẹn, hãy trả về mảng rỗng `[]`.
-"""
-
-def call_gemini_vision_batch(api_key, image_batch, preferred_model="gemini-3.8-flash", thinking_budget=8192):
-    """Gửi một mẻ gồm tối đa 5 ảnh trong cùng 1 request để tối ưu quota API"""
+def call_gemini_vision_batch(api_key, image_batch, system_prompt, preferred_model="gemini-3.5-flash-lite", thinking_budget=3072):
+    """Gửi một mẻ gồm N ảnh trong cùng 1 request để tối ưu quota API"""
     parts = [
-        {"text": "Dưới đây là một mẻ ảnh chụp màn hình bài thi LMS (tối đa 5 ảnh). Hãy phân tích toàn bộ các bức ảnh này và bóc tách tất cả các câu hỏi trọn vẹn theo đúng hướng dẫn hệ thống."}
+        {"text": "Dưới đây là một mẻ ảnh chụp màn hình bài thi LMS C++ OOP được xếp theo đúng thứ tự thời gian. Hãy phân tích toàn bộ các bức ảnh này và bóc tách tất cả các câu hỏi trọn vẹn theo đúng hướng dẫn hệ thống."}
     ]
 
     for img_path in image_batch:
@@ -193,7 +265,7 @@ def call_gemini_vision_batch(api_key, image_batch, preferred_model="gemini-3.8-f
         except Exception as e:
             print(f"   ⚠️ Lỗi đọc file {filename}: {e}")
 
-    candidate_models = [preferred_model, "gemini-3.5-flash", "gemini-2.5-flash"]
+    candidate_models = [preferred_model, "gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash"]
     seen = set()
     models_to_try = []
     for m in candidate_models:
@@ -209,7 +281,7 @@ def call_gemini_vision_batch(api_key, image_batch, preferred_model="gemini-3.8-f
             }
         ],
         "systemInstruction": {
-            "parts": [{"text": SYSTEM_PROMPT}]
+            "parts": [{"text": system_prompt}]
         },
         "generationConfig": {
             "temperature": 0.2,
@@ -258,14 +330,31 @@ def call_gemini_vision_batch(api_key, image_batch, preferred_model="gemini-3.8-f
                             cleaned = cleaned.split("```", 1)[0]
                     cleaned = cleaned.strip()
 
-                    start = cleaned.find('[')
-                    end = cleaned.rfind(']')
-                    if start != -1 and end != -1 and end > start:
-                        cleaned = cleaned[start:end+1]
+                    # Trích xuất JSON Object hoặc JSON Array
+                    start_brace = cleaned.find('{')
+                    start_bracket = cleaned.find('[')
 
+                    if start_brace != -1 and (start_bracket == -1 or start_brace < start_bracket):
+                        end_brace = cleaned.rfind('}')
+                        if end_brace != -1 and end_brace > start_brace:
+                            parsed = json.loads(cleaned[start_brace:end_brace+1])
+                            if isinstance(parsed, dict):
+                                questions = parsed.get("questions", [])
+                                incomplete = parsed.get("incomplete_images", [])
+                                return questions, incomplete, model_name
+                    elif start_bracket != -1:
+                        end_bracket = cleaned.rfind(']')
+                        if end_bracket != -1 and end_bracket > start_bracket:
+                            parsed = json.loads(cleaned[start_bracket:end_bracket+1])
+                            if isinstance(parsed, list):
+                                return parsed, [], model_name
+
+                    # Thử parse toàn bộ nếu không tìm thấy cặp dấu
                     parsed = json.loads(cleaned)
-                    if isinstance(parsed, list):
-                        return parsed, model_name
+                    if isinstance(parsed, dict):
+                        return parsed.get("questions", []), parsed.get("incomplete_images", []), model_name
+                    elif isinstance(parsed, list):
+                        return parsed, [], model_name
 
             except urllib.error.HTTPError as e:
                 err_text = e.read().decode('utf-8', errors='ignore')
@@ -278,41 +367,92 @@ def call_gemini_vision_batch(api_key, image_batch, preferred_model="gemini-3.8-f
                 print(f"   ⚠️ Lỗi ({model_name} lần {attempt}): {e}")
                 time.sleep(2)
 
-    return None, None
+    return None, [], None
 
-def append_to_question_csv(question_item, next_id):
+SOURCE_DIR = os.path.join(CURRENT_DIR, "source")
+
+CODE_START_PATTERNS = [
+    r'(?m)^\s*#\s*include\b',
+    r'(?m)^\s*using\s+namespace\b',
+    r'(?m)^\s*template\s*<',
+    r'(?m)^\s*(?:class|struct)\s+\w+[\w\s:]*\{',
+    r'(?m)^\s*(?:void|int|double|float|bool|char)\s+(?:main|\w+)\s*\([^)]*\)\s*\{',
+    r'(?m)^\s*try\s*\{',
+]
+
+def find_code_split_point(text: str):
+    """Tìm vị trí bắt đầu của mã C++ trong chuỗi văn bản."""
+    earliest_pos = None
+    for pattern in CODE_START_PATTERNS:
+        match = re.search(pattern, text)
+        if match:
+            pos = match.start()
+            if earliest_pos is None or pos < earliest_pos:
+                earliest_pos = pos
+    return earliest_pos
+
+def append_to_question_csv(question_item, next_id, default_topic="OOP_General"):
+    os.makedirs(SOURCE_DIR, exist_ok=True)
+    raw_question = question_item.get("question", "").strip()
+    q_type = question_item.get("question_type", "Concept_Apply")
+
+    code_content = question_item.get("code_content", "").strip()
+    code_filename = ""
+    clean_question = raw_question
+
+    if code_content:
+        code_filename = f"q{next_id}.cpp"
+        with open(os.path.join(SOURCE_DIR, code_filename), "w", encoding="utf-8") as f_cpp:
+            f_cpp.write(code_content + "\n")
+    else:
+        split_pos = find_code_split_point(raw_question)
+        if split_pos is not None:
+            clean_question = raw_question[:split_pos].strip()
+            cpp_code = raw_question[split_pos:].strip()
+            if not clean_question:
+                clean_question = "Kết quả thực hiện đoạn chương trình sau là gì?" if q_type == "Output" else "Cho đoạn mã nguồn sau:"
+            code_filename = f"q{next_id}.cpp"
+            with open(os.path.join(SOURCE_DIR, code_filename), "w", encoding="utf-8") as f_cpp:
+                f_cpp.write(cpp_code + "\n")
+
+    def sanitize_field(val):
+        if not val:
+            return ""
+        # Chuẩn hóa an toàn các dạng [[\n]], [\n], \r\n, \n thành ký tự trung gian chuẩn [\n]
+        s = re.sub(r'\[+[\\]*n\]+', '\n', str(val)).replace("\r\n", "\n")
+        return s.replace("\n", "[\\n]").strip()
+
     row = [
         str(next_id),
-        question_item.get("topic", "OS_Overview_Classification"),
+        question_item.get("topic") or default_topic,
         question_item.get("difficulty", "Medium"),
-        question_item.get("question_type", "Concept_Apply"),
-        question_item.get("question", "").strip(),
-        "",
-        question_item.get("opt1", "").strip(),
-        question_item.get("opt2", "").strip(),
-        question_item.get("opt3", "").strip(),
-        question_item.get("opt4", "").strip(),
-        question_item.get("opt5", "").strip(),
-        question_item.get("explanation", "").strip()
+        q_type,
+        sanitize_field(clean_question),
+        code_filename,
+        sanitize_field(question_item.get("opt1", "")),
+        sanitize_field(question_item.get("opt2", "")),
+        sanitize_field(question_item.get("opt3", "")),
+        sanitize_field(question_item.get("opt4", "")),
+        sanitize_field(question_item.get("opt5", "")),
+        sanitize_field(question_item.get("explanation", ""))
     ]
 
     with open(QUESTION_CSV_FILE, 'a', encoding='utf-8', newline='') as f:
         writer = csv.writer(f, quoting=csv.QUOTE_MINIMAL)
         writer.writerow(row)
 
+    return code_filename
+
 def main():
     print("""
 ╔═════════════════════════════════════════════════════════════════════╗
 ║         DUT LMS EXAM OCR & QUESTION INGESTION ENGINE                ║
-║    Trích xuất & Giải đề thi Hệ Điều Hành từ ảnh thực tế bằng AI     ║
-║            (Tích hợp bộ lọc chống trùng lặp Deduplication)          ║
+║    Trích xuất & Tự động ghép nối đề thi C++ OOP xuyên ảnh bằng AI    ║
+║     (Hỗ trợ câu hỏi dài 2 ảnh & Thuật toán Carry-Over hàng đợi)     ║
 ╚═════════════════════════════════════════════════════════════════════╝
 """)
 
-    if not os.path.exists(INPUT_IMAGES_DIR):
-        print(f"❌ Không tìm thấy thư mục ảnh đầu vào: {INPUT_IMAGES_DIR}")
-        return
-
+    os.makedirs(INPUT_IMAGES_DIR, exist_ok=True)
     os.makedirs(PROCESSED_IMAGES_DIR, exist_ok=True)
 
     image_patterns = ["*.jpg", "*.jpeg", "*.png", "*.JPG", "*.PNG"]
@@ -327,38 +467,58 @@ def main():
 
     config = load_prompt_config()
     settings = config.get("generation_settings", {})
-    preferred_model = settings.get("default_model", "gemini-3.8-flash")
-    thinking_budget = settings.get("thinking_budget", 8192)
+    preferred_model = settings.get("default_model", "gemini-3.5-flash-lite")
+    thinking_budget = settings.get("thinking_budget", 3072)
+    batch_size = settings.get("batch_size", 5)
+    cooldown_seconds = settings.get("cooldown_seconds", 3.5)
+
+    topics = config.get("topics", [])
+    default_topic = topics[0]["id"] if topics and "id" in topics[0] else "OOP_General"
+
+    system_prompt = build_system_prompt(config)
 
     api_key = get_api_key()
     existing_questions, current_max_id = load_existing_questions()
 
-    BATCH_SIZE = 5
-    batches = [image_files[i:i + BATCH_SIZE] for i in range(0, len(image_files), BATCH_SIZE)]
-
     print(f"📂 Tìm thấy: {len(image_files)} bức ảnh trong hàng đợi xử lý.")
-    print(f"⚡ Chế độ gom mẻ: {BATCH_SIZE} ảnh/request -> Tổng cộng {len(batches)} lượt request (Tiết kiệm 80% quota API!).")
+    print(f"⚡ Chế độ gom mẻ cơ sở: {batch_size} ảnh/request + Tự động gối đầu nếu phát hiện ảnh bị cắt nối giữa mẻ.")
     print(f"🎯 Ngân hàng hiện tại đang có: {len(existing_questions)} câu hỏi (Max ID: {current_max_id})")
-    print(f"🤖 Mô hình ưu tiên: {preferred_model} (Thinking budget: {thinking_budget})\n")
+    print(f"🤖 Mô hình nạp từ prompt.json: {preferred_model} (Thinking budget: {thinking_budget})")
+    print(f"📚 Đã liên kết động {len(topics)} chủ đề C++ OOP từ prompt.json (Chủ đề mặc định: '{default_topic}')\n")
 
     next_id = current_max_id + 1
     total_ingested = 0
 
-    for b_idx, batch in enumerate(batches, start=1):
-        batch_names = [os.path.basename(p) for p in batch]
-        print(f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-        print(f"📸 [MẺ {b_idx}/{len(batches)}] Đang phân tích {len(batch)} ảnh: {', '.join(batch_names)}...")
+    queue = list(image_files)
+    carried_over = []
+    b_idx = 1
 
-        extracted_questions, model_used = call_gemini_vision_batch(
+    while queue or carried_over:
+        # Lấy ảnh bị cụt dở dang của mẻ trước làm ảnh mở đầu
+        current_batch = list(carried_over)
+        carried_over = []
+
+        # Bổ sung thêm ảnh mới từ queue vào mẻ
+        needed = max(1, batch_size - len(current_batch)) if queue else 0
+        while queue and needed > 0:
+            current_batch.append(queue.pop(0))
+            needed -= 1
+
+        batch_names = [os.path.basename(p) for p in current_batch]
+        print(f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+        print(f"📸 [MẺ {b_idx}] Đang phân tích {len(current_batch)} ảnh: {', '.join(batch_names)}... (Còn {len(queue)} ảnh trong hàng đợi)")
+
+        extracted_questions, incomplete_names, model_used = call_gemini_vision_batch(
             api_key=api_key,
-            image_batch=batch,
+            image_batch=current_batch,
+            system_prompt=system_prompt,
             preferred_model=preferred_model,
             thinking_budget=thinking_budget
         )
 
         if extracted_questions is None:
-            print(f"❌ Thất bại khi phân tích mẻ {b_idx}. Giữ nguyên {len(batch)} ảnh trong thư mục để kiểm tra lại.")
-            continue
+            print(f"❌ Thất bại khi phân tích mẻ {b_idx}. Giữ nguyên {len(current_batch)} ảnh trong thư mục để kiểm tra lại.")
+            break
 
         if len(extracted_questions) == 0:
             print(f"⚠️ Không tìm thấy câu hỏi trọn vẹn nào trong mẻ này.")
@@ -373,11 +533,14 @@ def main():
 
                 q_text = q.get("question", "")[:60].replace('\n', ' ')
                 q_type = q.get("question_type", "")
+                q_topic = q.get("topic", default_topic)
                 q_opt1 = q.get("opt1", "")[:40].replace('\n', ' ')
-                print(f"   [{q_idx}] ID {next_id} ({q_type}): {q_text}...")
+                print(f"   [{q_idx}] ID {next_id} [{q_topic}] ({q_type}): {q_text}...")
                 print(f"       ✅ Đáp án đúng: {q_opt1}...")
 
-                append_to_question_csv(q, next_id)
+                saved_file = append_to_question_csv(q, next_id, default_topic=default_topic)
+                if saved_file:
+                    print(f"       💻 Đã tạo mã nguồn: source/{saved_file}")
                 existing_questions.append({
                     "id": str(next_id),
                     "norm_q": normalize_text(q.get("question", "")),
@@ -387,17 +550,30 @@ def main():
                 next_id += 1
                 total_ingested += 1
 
-        # Dời toàn bộ ảnh trong mẻ đã xử lý sang processed_images
-        for img_path in batch:
+        # Xử lý dời ảnh sang processed_images hoặc giữ lại cho mẻ sau
+        to_move = []
+        for img_path in current_batch:
+            filename = os.path.basename(img_path)
+            # Chỉ giữ lại gối đầu nếu ảnh nằm trong danh sách AI báo cụt VÀ vẫn còn ảnh trong hàng đợi để ghép
+            if filename in incomplete_names and len(queue) > 0:
+                print(f"   🔄 [CHỜ GHÉP ẢNH]: Phát hiện '{filename}' bị cụt ở đuôi. Tự động giữ lại gối đầu sang mẻ sau!")
+                carried_over.append(img_path)
+            else:
+                to_move.append(img_path)
+
+        for img_path in to_move:
             filename = os.path.basename(img_path)
             dest_path = os.path.join(PROCESSED_IMAGES_DIR, filename)
             try:
                 shutil.move(img_path, dest_path)
             except Exception as e:
                 print(f"⚠️ Không thể di chuyển ảnh {filename}: {e}")
-        print(f"📦 Đã di chuyển {len(batch)} ảnh sang: processed_images/")
 
-        time.sleep(3.0)  # Cooldown an toàn giữa các mẻ để tránh rate limit RPM
+        if to_move:
+            print(f"📦 Đã hoàn tất và di chuyển {len(to_move)} ảnh sang: processed_images/")
+
+        b_idx += 1
+        time.sleep(cooldown_seconds)  # Cooldown an toàn giữa các mẻ để tránh rate limit RPM
 
     print("\n" + "═"*65)
     print(f"🎉 CHIẾN DỊCH KHAI QUẬT HOÀN TẤT!")

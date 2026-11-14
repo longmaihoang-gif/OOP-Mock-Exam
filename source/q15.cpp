@@ -1,27 +1,32 @@
-#include <iostream>
+#include<iostream>
 using namespace std;
-
-void Func_Empty() throw()
+class Base
+{
+    public:
+        void fun();
+        void fun(int);
+};
+void Base::fun()
 {
     cout << "1";
 }
-
-void Func_Type() throw(int)
+void Base::fun(int i)
 {
     cout << "2";
-    throw(1);
 }
-
+class Derived : public Base
+{
+    public:
+        void fun();
+};
+void Derived::fun()
+{
+    cout << "3";
+}
 int main()
 {
-    try
-    {
-        Func_Empty();
-        Func_Type();
-    }
-    catch (int)
-    {
-        cout << "3";
-    }
+    Derived d;
+    d.fun(5);
+    system("pause");
     return 0;
 }

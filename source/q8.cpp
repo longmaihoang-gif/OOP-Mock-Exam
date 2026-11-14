@@ -1,20 +1,12 @@
 #include <iostream>
 using namespace std;
-
+template <typename T>
+T max(T var_x, T var_y)
+{
+    return (var_x > var_y) ? var_x : var_y;
+}
 int main()
 {
-    char* ptr;
-    try
-    {
-        ptr = new char[1024];
-        if (ptr == 0)
-            throw "Error !";
-        else
-            cout << sizeof(ptr);
-    }
-    catch (char* e)
-    {
-        cout << e;
-    }
+    cout << max(3, 7) << max(3.0, 7.0) << max(3, 7.0);
     return 0;
 }

@@ -1,7 +1,7 @@
 {
     "generation_settings": {
         "default_model": "gemini-3.5-flash-lite",
-        "thinking_budget": 1024,
+        "thinking_budget": 3072,
         "batch_size": 5,
         "cooldown_seconds": 3.5,
         "code_ratio": 0.95,

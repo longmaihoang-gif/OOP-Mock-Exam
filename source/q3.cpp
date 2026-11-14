@@ -1,23 +1,36 @@
 #include <iostream>
+#include <exception>
 using namespace std;
-
-void Func(int var_x, int var_y)
+void terminator()
 {
-    if (var_y == 0)
-        throw "Error!";
-    else
-        cout << var_x << var_y;
+		cout << "Terminate";
 }
-
+void(*old_terminate)() = set_terminate(terminator);
+class Botch
+{
+	public:
+		class Fruit {};
+		void f()
+		{
+				cout << "One";
+				throw Fruit();
+		}
+		~Botch()
+		{
+				throw 'c';
+		}
+};
 int main()
 {
-    try
-    {
-        Func(5, 0);
-    }
-    catch (const char* e)
-    {
-        cout << e;
-    }
-    return 0;
+		try
+		{
+				Botch b;
+				b.f();
+		}
+		catch (...)
+		{
+				cout << "Inside_catch";
+		}
+		system("pause");
+		return 0;
 }

@@ -1,0 +1,1135 @@
+id,topic,difficulty,question_type,question,code_file,opt1,opt2,opt3,opt4,opt5,explanation
+1,Inheritance_Catch_Order_Slicing,Medium,Error_Check,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include <iostream>
+using namespace std;
+class Basel
+{
+	public:
+		char c;
+};
+class Base2
+{
+	public:
+		int c;
+};
+class Derived : public Basel, public Base2
+{
+	public:
+		void show();
+};
+void Derived::show()
+{
+	cout << c;
+}
+int main(void)
+{
+	Derived d;
+	d.show();
+	system(""pause"");
+	return 0;
+}",,"Compiler Error in line ""cout << c;""",Another Answer,Garbage Value,"Compiler Error in line ""class Derived : public Basel, public Base2""",,"Lớp Derived kế thừa đa hướng từ hai lớp cơ sở Basel và Base2. Cả hai lớp cơ sở này đều có thành phần dữ liệu mang tên c. Khi phương thức show() của lớp dẫn xuất truy cập trực tiếp biến c mà không chỉ rõ phạm vi (Basel::c hoặc Base2::c), trình biên dịch sẽ báo lỗi nhập nhằng (ambiguity), cụ thể là lỗi biên dịch tại dòng lệnh cout << c;."
+2,Rethrow_Mechanism,Easy,Output,"Kết quả thực hiện đoạn chương trình sau là gì ?
+
+#include <iostream>
+using namespace std;
+int main()
+{
+		try
+		{
+				try
+				{
+						throw 20;
+				}
+				catch (int e)
+				{
+						cout << ""Inner Catch"" << endl;
+						throw;
+				}
+		}
+		catch (int e)
+		{
+				cout << ""Outer Catch"" << endl;
+		}
+		return 0;
+}",,"Inner Catch
+Outer Catch",Runtime Error,Another Answer,Inner Catch,,"Lệnh throw 20 bên trong khối try trong được bắt bởi khối catch (int e) bên trong, in ra chuỗi ""Inner Catch"". Sau đó, lệnh throw; (không có đối số) thực hiện chuyển tiếp ngoại lệ hiện tại lên mức khối try-catch bên ngoài. Ngoại lệ này tiếp tục được bắt bởi khối catch (int e) bên ngoài, in ra chuỗi ""Outer Catch""."
+3,Lifecycle_Constructor_Destructor_Exceptions,Boss,Output,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include <iostream>
+#include <exception>
+using namespace std;
+void terminator()
+{
+		cout << ""Terminate"";
+}
+void(*old_terminate)() = set_terminate(terminator);
+class Botch
+{
+	public:
+		class Fruit {};
+		void f()
+		{
+				cout << ""One"";
+				throw Fruit();
+		}
+		~Botch()
+		{
+				throw 'c';
+		}
+};
+int main()
+{
+		try
+		{
+				Botch b;
+				b.f();
+		}
+		catch (...)
+		{
+				cout << ""Inside_catch"";
+		}
+		system(""pause"");
+		return 0;
+}",,OneTerminate,Another Answer,Runtime Error,Compile Error,,"Hàm f() gọi lệnh in ""One"" và ném ra ngoại lệ Fruit(). Quá trình dọn dẹp ngăn xếp (stack unwinding) bắt đầu diễn ra để hủy đối tượng b, gọi hàm hủy ~Botch(). Tuy nhiên, hàm hủy lại tiếp tục ném ra một ngoại lệ mới ('c') trong khi ngoại lệ Fruit() chưa được xử lý xong. Theo chuẩn C++, việc ném ngoại lệ thoát ra khỏi hàm hủy trong quá trình unwind sẽ khiến chương trình gọi hàm std::terminate() ngay lập tức. Hàm terminator tùy chỉnh đã được đăng ký bằng set_terminate sẽ chạy và in thêm ""Terminate"", dẫn đến kết quả tổng cộng là ""OneTerminate""."
+4,Standard_Exceptions_Library,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include <iostream>
+#include <exception>
+using namespace std;
+int main()
+{
+    try
+    {
+        int* arr_x = new int[100000000];
+        int* arr_y = new int[100000000];
+        int* arr_z = new int[100000000];
+        int* arr_t = new int[100000000];
+        cout << ""Success !"";
+    }
+    catch (bad_alloc&)
+    {
+        cout << ""Error !"";
+    }
+    return 0;
+}",,Error !,Success !,Compile Error,Runtime Error,,"Đoạn chương trình tiến hành cấp phát động 4 mảng số nguyên với kích thước rất lớn (mỗi mảng 100 triệu phần tử, tương đương hàng trăm MB đến vài GB). Khi hệ thống không đủ bộ nhớ để đáp ứng yêu cầu cấp phát, toán tử new sẽ ném ra ngoại lệ std::bad_alloc. Khối catch(bad_alloc&) sẽ bắt được ngoại lệ này và thực hiện in ra màn hình chuỗi ""Error !""."
+5,Exception_Basics_Syntax,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include <iostream>
+using namespace std;
+template<int n>
+struct Exam
+{
+    static const int prop = 2 * Exam<n - 1>::prop;
+};
+template<>
+struct Exam<0>
+{
+    static const int prop = 1;
+};
+int main()
+{
+    cout << Exam<10>::prop;
+    return 0;
+}",,1024,1,Compile Error,Runtime Error,,"Đây là kỹ thuật lập trình template metaprogramming trong C++. Cấu trúc Exam<n đệ quy tính giá trị nhân đôi thông qua Exam<n-1> cho đến khi chạm điểm dừng chuyên biệt hóa Exam<0> với giá trị prop bằng 1. Với Exam<10>, giá trị prop được tính là 2^10 = 1024."
+6,Exception_Basics_Syntax,Easy,Concept_Apply,What is the correct syntax of the try-catch block?,,"try
+{
+    //programable codes.....
+}
+catch (Exceptions)
+{
+    // Code for handling exceptions....
+}","try()
+{
+    // programable codes.....
+}
+catch
+{
+    // Code for handling exceptions....
+}","try()
+{
+    // programable codes.....
+}
+catch (Exceptions)
+{
+    // Code for handling exceptions....
+}",None of these above,,Cú pháp chuẩn của khối try-catch trong C++ không sử dụng dấu ngoặc tròn sau từ khóa try (tức là không viết try()). Từ khóa catch bắt buộc phải kèm theo tham số kiểu ngoại lệ trong ngoặc tròn hoặc dùng dấu ba chấm catch(...) cho catch-all. Do đó phương án đúng là try theo sau bởi khối lệnh và mệnh đề catch nhận tham số.
+7,Exception_Basics_Syntax,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include <iostream>
+using namespace std;
+template <class T>
+T Func(T& var_x, T& var_y)
+{
+    cout << ""1"";
+    return (var_x > var_y) ? var_x : var_y;
+}
+template <>
+int Func <int>(int& var_x, int& var_y)
+{
+    cout << ""2"";
+    return (var_x > var_y) ? var_x : var_y;
+}
+int main()
+{
+    int var_x = 10, var_y = 20;
+    cout << Func<int>(var_x, var_y);
+    return 0;
+}",,220,120,Runtime Error,Compile Error,,"Lời gọi hàm Func<int>(var_x, var_y) sử dụng tường minh kiểu tham số template là int. Trình biên dịch C++ sẽ ưu tiên khớp với phiên bản hàm chuyên biệt hóa tường minh (explicit specialization) cho kiểu int. Phiên bản này in ra màn hình ký tự ""2"" và trả về giá trị max là 20. Kết quả in ra màn hình là ""220""."
+8,Exception_Basics_Syntax,Trap,Error_Check,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include <iostream>
+using namespace std;
+template <typename T>
+T max(T var_x, T var_y)
+{
+    return (var_x > var_y) ? var_x : var_y;
+}
+int main()
+{
+    cout << max(3, 7) << max(3.0, 7.0) << max(3, 7.0);
+    return 0;
+}",,Compiler Error in last cout statement as call to max is ambiguous,Compiler Error in all cout statements as data type is not specified,Runtime Error,7 7.0 7.0,,"Trong lời gọi max(3, 7.0), tham số thứ nhất là kiểu int (3) và tham số thứ hai là kiểu double (7.0). Do khuôn mẫu hàm max yêu cầu cả hai tham số phải có cùng một kiểu T duy nhất (T max(T, T)), trình biên dịch không thể tự động suy diễn kiểu T một cách đồng nhất giữa int và double, dẫn đến lỗi biên dịch do sự mập mờ (ambiguous) trong quá trình suy diễn kiểu template ở lời gọi cuối cùng."
+9,Exception_Basics_Syntax,Easy,Concept_Apply,"Câu 14/60:
+What does this template function indicates ?
+
+template<class T>
+void Func(T var_x)
+{
+    cout << var_x;
+}",,A function taking a single generic parameter and returning nothing,A function taking a single generic parameter and returning a generic type,A function taking single int parameter and returning a generic type,A function taking a single generic parameter and returning a specific non-void type,All of these above,"Hàm template có kiểu trả về là 'void', điều này có nghĩa là hàm không trả về giá trị nào (returning nothing). Tham số của hàm là 'T var_x', trong đó T là kiểu dữ liệu tổng quát (generic parameter). Do đó, hàm này nhận một tham số generic duy nhất và không trả về giá trị."
+10,Lifecycle_Constructor_Destructor_Exceptions,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include ""iostream""
+using namespace std;
+class Base
+{
+    int x, y, z;
+public:
+    Base()
+    {
+        x = y = z = 0;
+    }
+    Base(int xx, int yy = 'A', int zz = 'B')
+    {
+        x = xx; y = x + yy; z = x + y;
+    }
+    void Display()
+    {
+        cout << x << y << z;
+    }
+};
+class Derived : public Base
+{
+    int x, y;
+public:
+    Derived(int xx = 65, int yy = 66) : Base(xx, yy)
+    {
+        y = xx; x = yy;
+    }
+    void Display()
+    {
+        cout << x << y;
+    }
+};
+int main()
+{
+    Derived objD;
+    objD.Display();
+    system(""pause"");
+    return 0;
+}",,6665,66 65 65 131 196,Compile Error,6566,Another Answer,"Khi khởi tạo Derived objD không truyền tham số, constructor mặc định của Derived gọi Derived(65, 66). Nó gọi tiếp constructor cơ sở Base(65, 66). Trong Base: x = 65, yy = 66, zz = 'B' (không dùng vì có tham số truyền vào). y = x + yy = 65 + 66 = 131, z = x + y = 65 + 131 = 196. Sau đó trong Derived: y = xx (65), x = yy (66). Khi gọi objD.Display(), phương thức Display của lớp Derived chạy và in ra x và y của Derived, tức là cout << x << y tương ứng với 66 và 65, kết quả là 6665."
+11,Lifecycle_Constructor_Destructor_Exceptions,Easy,Concept_Apply,"Câu 16/60:
+If in multiple inheritance, class C inherits class B, and Class B inherits class A. In which sequence are their destructors called if an object of class C was declared?",,~C() then ~B() then ~A(),~C() then ~A() then ~B(),~A() then ~B() then ~C(),~B() then ~C() then ~A(),,"Trong C++, thứ tự gọi hàm hủy (destructor) luôn ngược lại với thứ tự gọi hàm dựng (constructor). Khi một đối tượng của lớp C được tạo, hàm dựng chạy theo thứ tự A -> B -> C. Ngược lại, khi đối tượng bị hủy, destructor được gọi theo thứ tự ngược lại từ trong ra ngoài: ~C() rồi đến ~B() và cuối cùng là ~A()."
+12,Inheritance_Catch_Order_Slicing,Medium,Output,"#include <iostream>
+using namespace std;
+class Base
+{
+    public:
+        virtual void Func() = 0;
+};
+class DerivedA : public Base
+{
+    public:
+        void Func();
+};
+void DerivedA::Func()
+{
+    cout << ""ITF"";
+}
+class DerivedB : public Base
+{
+    public:
+        void Func();
+};
+void DerivedB::Func()
+{
+    cout << ""DUT"";
+}
+int main()
+{
+    Base* arr[2];
+    DerivedA obj_a;
+    DerivedB obj_b;
+    arr[0] = &obj_a;
+    arr[1] = &obj_b;
+    arr[0]->Func();
+    arr[1]->Func();
+    return 0;
+}",,ITFDUT,DUTITF,ITF,DUT,,"Chương trình sử dụng cơ chế đa hình thông qua con trỏ lớp cơ sở Base trỏ đến các đối tượng của lớp dẫn xuất DerivedA và DerivedB. Mảng con trỏ arr chứa địa chỉ của obj_a và obj_b. Khi gọi arr[0]->Func(), do tính đa hình và phương thức ảo thuần túy, hàm DerivedA::Func() được thực thi và in ra ""ITF"". Tương tự, arr[1]->Func() gọi DerivedB::Func() và in ra ""DUT"". Kết quả hiển thị liên tiếp là ""ITFDUT""."
+13,Exception_Basics_Syntax,Easy,Concept_Apply,Phát biểu nào dưới đây đúng?,,Template cho phép viết chương trình dùng cho nhiều kiểu dữ liệu khác nhau.,Template là một ví dụ cho việc đa hình trong quá trình biên dịch.,Không thể truyền tham số là Template đối với hàm.,"Có thể viết một hàm dùng cho tất cả kiểu dữ liệu, trừ kiểu dữ liệu do người dùng tự định nghĩa.",,"Template (mẫu) trong C++ là tính năng cốt lõi hỗ trợ lập trình tổng quát (generic programming), cho phép viết các hàm hoặc lớp có thể hoạt động với nhiều kiểu dữ liệu khác nhau mà không cần viết lại mã nguồn cho từng kiểu cụ thể."
+14,Inheritance_Catch_Order_Slicing,Medium,Output,"#include <iostream>
+using namespace std;
+class BaseA
+{
+    protected:
+        int prop_x, prop_y;
+    public:
+        void setProps(int, int);
+};
+void BaseA::setProps(int prop_x, int prop_y)
+{
+    this->prop_x = prop_x;
+    this->prop_y = prop_y;
+}
+class BaseB
+{
+    public:
+        void Func(int);
+};
+void BaseB::Func(int var_x)
+{
+    cout << var_x;
+}
+class DerivedA : public BaseA, public BaseB
+{
+    public:
+        int area();
+};
+int DerivedA::area()
+{
+    return (this->prop_x * this->prop_y);
+}
+class DerivedB : public BaseA, public BaseB
+{
+    public:
+        int area();
+};
+int DerivedB::area()
+{
+    return (this->prop_x * this->prop_y / 2);
+}
+int main()
+{
+    DerivedA obj_a;
+    DerivedB obj_b;
+    obj_a.setProps(3, 4);
+    obj_b.setProps(4, 5);
+    obj_a.Func(obj_a.area());
+    obj_b.Func(obj_b.area());
+    return 0;
+}",,1210,1010,1212,Compile Error,,"Đối tượng obj_a thuộc lớp DerivedA (kế thừa đa nhiệm từ BaseA và BaseB). Gọi obj_a.setProps(3, 4) thiết lập prop_x = 3, prop_y = 4. Hàm obj_a.area() trả về diện tích hình chữ nhật: 3 * 4 = 12. Sau đó obj_a.Func(12) gọi phương thức của BaseB để in ra số 12. Đối tượng obj_b thuộc lớp DerivedB thiết lập prop_x = 4, prop_y = 5. Hàm obj_b.area() trả về diện tích tam giác: 4 * 5 / 2 = 10. Tiếp tục gọi obj_b.Func(10) in ra số 10. Kết quả in ra màn hình là 1210."
+15,Inheritance_Catch_Order_Slicing,Medium,Error_Check,"Kết quả thực hiện đoạn chương trình sau là gì ?
+
+#include<iostream>
+using namespace std;
+class Base
+{
+    public:
+        void fun();
+        void fun(int);
+};
+void Base::fun()
+{
+    cout << ""1"";
+}
+void Base::fun(int i)
+{
+    cout << ""2"";
+}
+class Derived : public Base
+{
+    public:
+        void fun();
+};
+void Derived::fun()
+{
+    cout << ""3"";
+}
+int main()
+{
+    Derived d;
+    d.fun(5);
+    system(""pause"");
+    return 0;
+}",,Compile Error,2,1,3,,"Trong C++, khi lớp dẫn xuất (Derived) định nghĩa một hàm trùng tên với lớp cơ sở (Base), nó sẽ che giấu (hide) tất cả các phiên bản quá tải (overload) của hàm đó trong lớp cơ sở. Do đó, đối tượng thuộc lớp Derived không thể nhìn thấy phương thức fun(int) của Base. Lệnh gọi d.fun(5) truyền tham số kiểu int nhưng Derived chỉ có phương thức fun() không tham số, dẫn đến lỗi biên dịch."
+16,Standard_Exceptions_Library,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì ?
+
+#include<iostream>
+using namespace std;
+template<class T, class U, class V = double>
+class Exam
+{
+    T prop_x;
+    U prop_y;
+    V prop_z;
+};
+int main()
+{
+    Exam<int, int> obj_ii;
+    Exam<double, double> obj_dd;
+    cout << sizeof(obj_ii) << sizeof(obj_dd);
+    return 0;
+}",,1624,2416,Runtime Error,Compile Error,,"Đối tượng obj_ii sử dụng các kiểu T = int (4 bytes), U = int (4 bytes), và V mặc định là double (8 bytes), tổng kích thước là 4 + 4 + 8 = 16 bytes (với căn chỉnh bộ nhớ). Đối tượng obj_dd sử dụng T = double (8 bytes), U = double (8 bytes), V = double (8 bytes), tổng kích thước là 8 + 8 + 8 = 24 bytes. Lệnh xuất in ra 16 và 24 liên tiếp tạo thành chuỗi 1624."
+17,Inheritance_Catch_Order_Slicing,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì ?
+
+#include <iostream>
+using namespace std;
+class Base
+{
+    public:
+        int prop_b;
+        Base(int);
+};
+Base::Base(int prop_b)
+:
+    prop_b(prop_b)
+{
+}
+class Derived : public Base
+{
+    public:
+        int prop_b;
+        int prop_d;
+        Derived(int, int);
+};
+Derived::Derived(int prop_b, int prop_d)
+: Base(prop_b), prop_d(prop_d)
+{
+}
+void Func()
+{
+    throw Derived(10, 20);
+}
+int main()
+{
+    try
+    {
+        Func();
+    }
+    catch (Derived & e)
+    {
+        cout << ""D"";
+    }
+    catch (Base & e)
+    {
+        cout << ""B"";
+    }
+    return 0;
+}",,D,Runtime Error,DB,B,,"Hàm Func() ném ra một đối tượng thuộc lớp Derived. Khối try-catch đặt bắt ngoại lệ lớp con Derived trước lớp cha Base. Vì kiểu của đối tượng ném ra khớp chính xác với catch(Derived &e), khối lệnh này được thực thi in ra ""D"" và kết thúc khối try-catch mà không đi vào nhánh catch(Base &e)."
+18,Exception_Basics_Syntax,Easy,Output,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include <iostream>
+using namespace std;
+double Func(int var_x, int var_y)
+{
+    if (var_y == 0)
+    {
+        throw ""Error !"";
+    }
+    return (var_x / var_y);
+}
+int main()
+{
+    int var_x = 50, var_y = 2;
+    double var_z = 0;
+    try
+    {
+        var_z = Func(var_x, var_y);
+        cout << var_z;
+    }
+    catch (const char* e)
+    {
+        cerr << e;
+    }
+    return 0;
+}",,25,Runtime Error,Error !,20,,"Biến var_x = 50 và var_y = 2. Khi gọi Func(50, 2), điều kiện var_y == 0 không thỏa mãn nên không có ngoại lệ nào được ném ra. Phép chia số nguyên 50 / 2 cho ra kết quả 25 và được chuyển đổi thành double gán cho var_z. Lệnh cout << var_z in ra giá trị 25."
+19,Concept_Apply,Easy,Output,"Kết quả thực hiện đoạn chương trình sau là gì ?
+
+#include <iostream>
+using namespace std;
+template<class T>
+class Exam
+{
+    T prop;
+public:
+    Exam();
+    ~Exam();
+};
+template<class T>
+Exam<T>::Exam()
+{
+}
+template<class T>
+Exam<T>::~Exam()
+{
+}
+int main()
+{
+    Exam<char> obj_c;
+    Exam<int> obj_i;
+    Exam<double> obj_d;
+    cout << sizeof(obj_c) << sizeof(obj_i) << sizeof(obj_d);
+    return 0;
+}",,148,444,111,418,,"Đoạn chương trình sử dụng class template Exam với thuộc tính prop kiểu T. Trong hàm main, ba đối tượng được tạo: Exam<char> có prop kiểu char (kích thước 1 byte), Exam<int> có prop kiểu int (kích thước 4 byte), và Exam<double> có prop kiểu double (kích thước 8 byte). Lệnh cout in ra kích thước của từng đối tượng lần lượt là 1, 4, 8, kết quả in ra màn hình liền nhau là 148."
+20,Inheritance_Catch_Order_Slicing,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì ?
+
+#include <iostream>
+using namespace std;
+class BaseA
+{
+protected:
+    int prop_x, prop_y;
+public:
+    void SetProps(int, int);
+};
+void BaseA::SetProps(int prop_x, int prop_y)
+{
+    this->prop_x = prop_x;
+    this->prop_y = prop_y;
+}
+class BaseB
+{
+public:
+    void Print(int);
+};
+void BaseB::Print(int var_i)
+{
+    cout << var_i;
+}
+class DerivedA : public BaseA, public BaseB
+{
+public:
+    int Func();
+};
+int DerivedA::Func()
+{
+    return (this->prop_x * this->prop_y);
+}
+class DerivedB : public BaseA, public BaseB
+{
+public:
+    int Func();
+};
+int DerivedB::Func()
+{
+    return (this->prop_x * this->prop_y / 2);
+}
+int main()
+{
+    DerivedA obj_a;
+    DerivedB obj_b;
+    obj_a.SetProps(4, 5);
+    obj_b.SetProps(4, 5);
+    obj_a.Print(obj_a.Func());
+    obj_b.Print(obj_b.Func());
+    return 0;
+}",,2010,1020,Compile Error,Runtime Error,,"Lớp DerivedA và DerivedB kế thừa đa hướng từ BaseA và BaseB. Đối tượng obj_a gọi SetProps(4, 5), hàm Func() của DerivedA trả về 4 * 5 = 20, sau đó gọi Print(20) in ra số 20. Đối tượng obj_b gọi SetProps(4, 5), hàm Func() của DerivedB trả về 4 * 5 / 2 = 10, sau đó gọi Print(10) in ra số 10. Ghép lại ta được chuỗi kết quả 2010."
+21,Exception_Basics_Syntax,Easy,Output,"Kết quả thực hiện đoạn chương trình sau là gì ?
+
+#include <iostream>
+using namespace std;
+int main()
+{
+    int var_x = 10, var_y = 20, var_z = 30;
+    float var_t;
+    try
+    {
+        if ((var_x - var_y) != 0)
+        {
+            var_t = var_z / (var_x - var_y);
+            cout << var_t;
+        }
+        else
+        {
+            throw(var_x - var_y);
+        }
+    }
+    catch (int& e)
+    {
+        cout << e;
+    }
+    return 0;
+}",,-3,10,15,Runtime Error,,"Trong hàm main, var_x = 10 và var_y = 20. Biểu thức (var_x - var_y) != 0 là true vì 10 - 20 = -10 khác 0. Khối if thực hiện tính var_t = 30 / (10 - 20) = 30 / (-10) = -3.0 và in ra giá trị -3 (hoặc -3 phụ thuộc kiểu float nhưng với giá trị nguyên là -3). Khối else và catch không được kích hoạt."
+22,Lifecycle_Constructor_Destructor_Exceptions,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì ?
+
+#include <iostream>
+using namespace std;
+class Base
+{
+    double prop_d;
+public:
+    Base();
+    ~Base();
+};
+Base::Base()
+{
+    cout << ""1"";
+}
+Base::~Base()
+{
+}
+class Derived : public Base
+{
+    int prop_i = 15;
+public:
+    Derived();
+    ~Derived();
+};
+Derived::Derived()
+{
+    cout << ""2"";
+}
+Derived::~Derived()
+{
+}
+int main()
+{
+    Derived obj;
+    return 0;
+}",,12,21,1,2,,"Khi khởi tạo một đối tượng thuộc lớp dẫn xuất (Derived), hàm dựng của lớp cơ sở (Base) sẽ được gọi trước, in ra ""1"". Tiếp theo, hàm dựng của lớp dẫn xuất (Derived) được gọi, in ra ""2"". Do đó, kết quả in ra màn hình là ""12""."
+23,Lifecycle_Constructor_Destructor_Exceptions,Boss,Output,"Kết quả thực hiện đoạn chương trình sau là gì ?
+
+#include <iostream>
+using namespace std;
+class Base
+{
+protected:
+    int prop;
+public:
+    Base();
+    Base(int);
+    virtual ~Base();
+    virtual int getProp();
+};
+Base::Base()
+    : prop(34)
+{}
+Base::Base(int prop)
+    : prop(prop)
+{}
+Base::~Base()
+    {
+        if (this->prop < 0)
+            throw this->prop;
+    }
+int Base::getProp()
+    {
+        if (this->prop < 0)
+            throw this->prop;
+    }
+int main()
+{
+    try
+    {
+        Base obj(-25);
+        cout << obj.getProp();
+    }
+    catch (int)
+    {
+        cout << ""Error!"";
+    }
+    return 0;
+}",,Terminate called after throwing an instance of int,Error!,Another Answer,Error! & terminate called after throwing an instance.,,"Trong chương trình này, đối tượng obj được khởi tạo với giá trị prop = -25. Khi gọi phương thức obj.getProp(), một ngoại lệ kiểu int (-25) được ném ra. Quá trình stack unwinding bắt đầu để giải phóng các đối tượng trong khối try, dẫn đến việc gọi hàm hủy ~Base() của obj. Bên trong hàm hủy, điều kiện prop < 0 tiếp tục thỏa mãn và ném ra một ngoại lệ thứ hai trong lúc ngoại lệ đầu tiên chưa được xử lý xong. Theo chuẩn C++, việc ném ngoại lệ trong quá trình stack unwinding sẽ kích hoạt std::terminate() ngay lập tức, khiến chương trình kết thúc bất thường và không bao giờ chạy đến khối catch (int)."
+24,Concept_Apply,Easy,Concept_Apply,Lựa chọn nào dưới đây là dùng cho lập trình tổng quát?,,Template,Lớp trừu tượng,Hàm ảo,Tất cả đều sai,,"Lập trình tổng quát (Generic Programming) trong C++ được hỗ trợ thông qua cơ chế Template (gồm Function Template và Class Template), cho phép viết mã nguồn có thể làm việc với nhiều kiểu dữ liệu khác nhau một cách linh hoạt."
+25,Exception_Basics_Syntax,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì ?
+
+#include <iostream>
+using namespace std;
+void Func(int var_x)
+{
+    int var_y;
+    var_y = 1;
+    while (true)
+    {
+        if (var_y >= var_x)
+            throw var_y;
+        cout << var_y;
+        var_y++;
+    }
+}
+int main()
+{
+    try
+    {
+        Func(20);
+    }
+    catch (int e)
+    {
+        cout << e;
+    }
+    return 0;
+}",,Prints first 19 numbers and throws exception at 20,None of the mentioned,Prints first 19 numbers,Compile Error,,"Hàm Func nhận tham số 20. Vòng đời vòng lặp chạy từ var_y = 1 đến 19, in ra các số từ 1 đến 19. Khi var_y đạt giá trị 20, điều kiện var_y >= var_x (20 >= 20) thỏa mãn, lệnh throw var_y ném ngoại lệ 20 ra ngoài. Khối catch(int e) bắt được ngoại lệ này và in tiếp giá trị e (20). Do đó chương trình in ra 19 số đầu tiên và ném ngoại lệ tại mốc 20."
+26,Inheritance_Catch_Order_Slicing,Medium,Output,"#include <iostream>
+using namespace std;
+class SV
+{
+protected:
+    int MSSV;
+public:
+    void getMSSV(int);
+    void putMSSV();
+};
+void SV::getMSSV(int MSSV)
+{
+    this->MSSV = MSSV;
+}
+void SV::putMSSV()
+{
+}
+class Test : public SV
+{
+protected:
+    double mark1, mark2;
+public:
+    void getMark(double, double);
+    void putMark();
+};
+void Test::getMark(double mark1, double mark2)
+{
+    this->mark1 = mark1;
+    this->mark2 = mark2;
+}
+void Test::putMark()
+{
+}
+class Sports
+{
+protected:
+    double score;
+public:
+    void getScore(double);
+    void putScore();
+};
+void Sports::getScore(double score)
+{
+    this->score = score;
+}
+void Sports::putScore()
+{}
+class Result : public Test, public Sports
+{
+    double total;
+public:
+    void display();
+};
+void Result::display()
+{
+    this->total = this->mark1 + this->mark2 + this->score;
+    putMSSV();
+    putMark();
+    putScore();
+    cout << this->total;
+}
+int main()
+{
+    Result SV;
+    SV.getMSSV(123);
+    SV.getMark(27.5, 33.0);
+    SV.getScore(6.0);
+    SV.display();
+    return 0;
+}",,66.5,64.5,60.5,62.5,,"Chương trình định nghĩa đa kế thừa với lớp Result kế thừa từ Test (vốn kế thừa từ SV) và Sports. Trong hàm main, đối tượng SV gọi các phương thức để gán giá trị: mark1 = 27.5, mark2 = 33.0, score = 6.0. Trong phương thức display(), biến total được tính bằng tổng mark1 + mark2 + score = 27.5 + 33.0 + 6.0 = 66.5, sau đó được in ra màn hình qua câu lệnh cout."
+27,Inheritance_Catch_Order_Slicing,Medium,Error_Check,"#include <iostream>
+using namespace std;
+class Base
+{
+protected:
+    int a;
+public:
+    Base() { a = 0; }
+};
+class Derived1 : public Base
+{
+public:
+    int c;
+};
+class Derived2 : public Base
+{
+public:
+    int c;
+};
+class DerivedDerived : public Derived1, public Derived2
+{
+public:
+    void show();
+};
+void DerivedDerived::show()
+{
+    cout << a;
+}
+int main()
+{
+    DerivedDerived d;
+    d.show();
+    system(""pause"");
+    return 0;
+}",,"Compiler Error in line ""cout << a;""",0,"Compiler Error in line ""class DerivedDerived : public Derived1, public Derived2""",Runtime Error,,"Lớp DerivedDerived kế thừa từ Derived1 và Derived2 (cả hai cùng kế thừa từ lớp Base). Do không sử dụng cơ chế kế thừa ảo (virtual inheritance), lớp DerivedDerived chứa hai bản sao của lớp Base, dẫn đến hiện tượng mơ hồ (ambiguity) khi truy cập thành viên 'a' bên trong hàm show(). Trình biên dịch sẽ báo lỗi tại dòng lệnh 'cout << a;' vì không biết rõ 'a' thuộc nhánh Derived1::Base hay Derived2::Base."
+28,Exception_Basics_Syntax,Easy,Output,"#include <iostream>
+using namespace std;
+double division(int var_x, int var_y)
+{
+    if (var_y == 0)
+    {
+        throw ""Error!"";
+    }
+    return (var_x / var_y);
+}
+int main()
+{
+    int var_x = 50;
+    int var_y = 0;
+    double var_z = 0;
+    try
+    {
+        var_z = division(var_x, var_y);
+        cout << var_z;
+    }
+    catch (const char* e)
+    {
+        cerr << e;
+    }
+    return 0;
+}",,Error!,50,0,Runtime Error,,"Hàm division nhận tham số var_y bằng 0 và thực hiện ném ra chuỗi ngoại lệ kiểu const char* với nội dung ""Error!"". Lệnh gọi hàm nằm trong khối try nên ngoại lệ được bắt bởi khối catch (const char* e). Bên trong khối catch, chương trình thực hiện in nội dung ngoại lệ ra dòng lỗi chuẩn cerr thông qua câu lệnh 'cerr << e;', hiển thị kết quả là 'Error!'."
+29,Lifecycle_Constructor_Destructor_Exceptions,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì?
+#include <iostream>
+using namespace std;
+class Base
+{
+public:
+    Base();
+    ~Base();
+};
+Base::Base()
+{
+    cout << ""Base"";
+}
+Base::~Base()
+{
+}
+class Derived : public Base
+{
+public:
+    Derived();
+    ~Derived();
+};
+Derived::Derived()
+{
+    cout << ""Derived"";
+}
+Derived::~Derived()
+{
+}
+class DerivedA : public Derived
+{
+public:
+    DerivedA();
+    ~DerivedA();
+};
+DerivedA::DerivedA() {
+    cout << ""DerivedA"";
+}
+DerivedA::~DerivedA()
+{
+}
+class DerivedB : public Derived
+{
+public:
+    DerivedB();
+    ~DerivedB();
+};
+DerivedB::DerivedB()
+{
+    cout << ""DerivedB"";
+}
+DerivedB::~DerivedB()
+{
+}
+int main()
+{
+    DerivedA obj;
+    return 0;
+}",,BaseDerivedDerivedA,DerivedDerivedA,BaseDerivedA,Compile Error,,"Khi khởi tạo đối tượng thuộc lớp dẫn xuất DerivedA, thứ tự gọi hàm dựng tuân thủ nguyên tắc từ lớp cơ sở cao nhất đến lớp dẫn xuất trực tiếp: đầu tiên hàm dựng của Base được gọi in ra ""Base"", tiếp theo hàm dựng của Derived được gọi in ra ""Derived"", và cuối cùng hàm dựng của DerivedA được gọi in ra ""DerivedA"". Kết quả in ra màn hình là BaseDerivedDerivedA."
+30,Inheritance_Catch_Order_Slicing,Boss,Output,"Kết quả thực hiện đoạn chương trình sau là gì?
+#include <iostream>
+using namespace std;
+class Base
+{
+public:
+    virtual void Func() const = 0;
+};
+class DerivedA : virtual public Base
+{
+public:
+    void Func() const;
+};
+void DerivedA::Func() const
+{
+    cout << ""1"";
+}
+class DerivedB : virtual public Base
+{
+public:
+    void Func() const;
+};
+void DerivedB::Func() const
+{
+    cout << ""2"";
+}
+class DerivedC : public DerivedA, DerivedB
+{
+public:
+    void Func() const;
+};
+void DerivedC::Func() const
+{
+    DerivedB::Func();
+}
+int main()
+{
+    DerivedC obj_c;
+    DerivedA obj_a;
+    DerivedB obj_b;
+    Base* arr[3];
+    arr[0] = &obj_c;
+    arr[1] = &obj_a;
+    arr[2] = &obj_b;
+    for (int i = 0; i < 3; i++)
+        arr[i]->Func();
+    return 0;
+}",,212,12,121,Compiler Error,,"Chương trình sử dụng đa hình thông qua mảng con trỏ cơ sở Base* trỏ đến các đối tượng dẫn xuất. Khi gọi arr[0]->Func(), do obj_c thuộc lớp DerivedC ghi đè phương thức Func() (bên trong gọi DerivedB::Func() nên in ra ""2""). Khi gọi arr[1]->Func(), trỏ tới obj_a thuộc lớp DerivedA nên gọi DerivedA::Func() in ra ""1"". Khi gọi arr[2]->Func(), trỏ tới obj_b thuộc lớp DerivedB nên gọi DerivedB::Func() in ra ""2"". Kết quả chuỗi in ra là 212."
+31,Inheritance_Catch_Order_Slicing,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì?
+#include<iostream>
+using namespace std;
+class Base
+{
+public:
+    virtual void show();
+};
+void Base::show()
+{
+    cout << ""B"";
+}
+class Derived : public Base
+{
+public:
+    void show();
+};
+void Derived::show()
+{
+    cout << ""D"";
+}
+int main(void)
+{
+    Base *bp = new Derived;
+    bp->show();
+    Base &br = *bp;
+    br.show();
+    return 0;
+}",,DD,DB,BB,DD,,"Hàm show() được khai báo là ảo (virtual) trong lớp cơ sở Base và được ghi đè ở lớp dẫn xuất Derived. Khi gọi phương thức thông qua con trỏ kiểu Base* (bp) hoặc tham chiếu kiểu Base& (br) nhưng thực tế trỏ/tham chiếu đến đối tượng thuộc lớp Derived, cơ chế liên kết động (dynamic binding) sẽ kích hoạt và gọi phương thức show() của lớp thực tế Derived. Cả hai lệnh gọi đều in ra ""D"", kết quả là DD."
+32,Exception_Basics_Syntax,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì ?
+
+#include <iostream>
+using namespace std;
+class Base
+{
+    public:
+        virtual void Func();
+};
+void Base::Func()
+{
+    cout << ""Base"";
+}
+class Derived : public Base
+{
+    public:
+        void Func();
+};
+void Derived::Func()
+{
+    cout << ""Derived"";
+}
+class DerivedA : public Derived
+{
+    public:
+        void Func();
+};
+void DerivedA::Func()
+{
+    cout << ""DerivedA"";
+}
+class DerivedB : public Derived
+{
+    public:
+        void Func();
+};
+void DerivedB::Func()
+{
+    cout << ""DerivedB"";
+}
+int main()
+{
+    Base* ptr = new Base();
+    DerivedA obj_a;
+    DerivedB obj_b;
+    *ptr = obj_a;
+    ptr->Func();
+    ptr = &obj_a;
+    ptr->Func();
+    return 0;
+}",,DerivedADerivedA,Runtime Error,DerivedABase,BaseDerivedA,,"Đoạn mã có biểu thức *ptr = obj_a; thực hiện gán cắt gọt đối tượng (Object Slicing) - sao chép phần thuộc tính của Base từ obj_a vào vùng nhớ mà ptr đang trỏ tới. Tuy nhiên, vế sau ptr = &obj_a; làm cho ptr trỏ trực tiếp đến địa chỉ của đối tượng obj_a thuộc kiểu DerivedA. Khi gọi ptr->Func();, do Func() là hàm ảo (virtual) và ptr đang trỏ đến đối tượng DerivedA, tính đa hình được kích hoạt và gọi hàm DerivedA::Func(), in ra ""DerivedA"". Lời gọi đầu tiên *ptr = obj_a; in ra nội dung gì? Thực ra biểu thức *ptr = obj_a làm thay đổi giá trị đối tượng tại *ptr, nhưng lời gọi ptr->Func() ngay sau đó vẫn dựa vào con trỏ ptr. Do đó qua 2 lần gọi ptr->Func(), kết quả in ra liên tiếp là DerivedADerivedA."
+33,Lifecycle_Constructor_Destructor_Exceptions,Medium,Error_Check,"Chương trình sau có biên dịch không?
+
+#include <iostream>
+using namespace std;
+class Exam
+{
+    public:
+        virtual Exam();
+};
+Exam::Exam()
+{}
+int main()
+{
+    system(""pause"");
+    return 0;
+}",,Không,Có,,,,"Trong C++, hàm dựng (constructor) TUYỆT ĐỐI KHÔNG ĐƯỢC phép khai báo là hàm ảo (virtual constructor không tồn tại). Trình biên dịch sẽ báo lỗi cú pháp (Compile Error) khi gặp từ khóa virtual đứng trước tên constructor của lớp."
+34,Lifecycle_Constructor_Destructor_Exceptions,Medium,Error_Check,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include<iostream>
+using namespace std;
+class Base
+{
+public:
+    int x, y;
+    Base(int, int);
+};
+Base::Base(int i, int j)
+{
+    this->x = i;
+    this->y = j;
+}
+class Derived : public Base
+{
+public:
+    Derived(int, int);
+    void print();
+};
+Derived::Derived(int i, int j) : x(i), y(j) {}
+void Derived::print()
+{
+    cout << this->x << this->y;
+}
+int main(void)
+{
+    Derived q(10, 10);
+    q.print();
+    system(""pause"");
+    return 0;
+}",,Compile Error,1010,Runtime Error,Another Answer,,"Trong C++, danh sách khởi tạo thành viên (member initializer list) của lớp dẫn xuất chỉ có thể khởi tạo các thành viên trực tiếp của lớp đó hoặc gọi constructor của lớp cơ sở. Việc cố gắng khởi tạo trực tiếp các biến thành viên x và y thuộc lớp cơ sở Base bằng tên của chúng trong constructor của lớp Derived là không hợp lệ về mặt ngữ pháp, dẫn đến lỗi biên dịch."
+35,Inheritance_Exception_Specification,Medium,Error_Check,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include <iostream>
+using namespace std;
+class Base
+{
+public:
+    virtual static void Func();
+};
+void Base::Func()
+{
+    cout << ""Base"";
+}
+class Derived : public Base
+{
+public:
+    static void Func();
+};
+void Derived::Func()
+{
+    cout << ""Derived"";
+}
+int main()
+{
+    Base* ptr = new Base();
+    Derived obj_b;
+    ptr = &obj_b;
+    ptr->Func();
+    return 0;
+}",,Compile Error,Derived,Runtime Error,Base,,"Từ khóa virtual (hàm ảo) và static (hàm tĩnh) không thể kết hợp cùng nhau trong khai báo phương thức của lớp. Hàm tĩnh thuộc về toàn bộ lớp và không có con trỏ this, trong khi hàm ảo phụ thuộc vào thể hiện đối tượng thông qua bảng vtable. Do đó, khai báo virtual static void Func() gây ra lỗi biên dịch."
+36,Standard_Exceptions_Library,Trap,Output,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include <iostream>
+#include <exception>
+using namespace std;
+int main() {
+    try {
+        int a = 1, b = 0;
+        float c;
+        c = a/b;
+        throw c;
+    }
+    catch (exception & e) {
+        cout << ""Exception occurred"" << endl;
+    }
+    catch (...) {
+        cout << ""An unexpected error"";
+    }
+    return 0;
+}",,Runtime Error,An unexpected error,Compile Error,Exception occurred,,"Phép chia số nguyên a / b với a = 1 và b = 0 thực hiện chia cho số 0 ở cấp độ phần cứng/hệ thống cho kiểu dữ liệu số nguyên (integer division by zero), gây ra lỗi ngoại lệ thời gian chạy (Runtime Error / Floating Point Exception) ngay tại dòng c = a/b trước khi câu lệnh throw kịp thực thi."
+37,Exception_Basics_Syntax,Medium,Output,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include <iostream>
+using namespace std;
+template<class T>
+class Exam
+{
+public:
+    T Func(const T&, const T&);
+};
+template<class T>
+T Exam<T>::Func(const T& var_x, const T& var_y)
+{
+    return var_x / var_y;
+}
+int main()
+{
+    Exam<int> obj;
+    cout << obj.Func(3, 2) << obj.Func(3.0, 2.0);
+    return 0;
+}",,11,1.51,1.51.5,Compile Error,,"Lớp mẫu Exam được khởi tạo với kiểu int (Exam<int>), do đó hàm thành viên Func nhận tham số và trả về kiểu int. Khi gọi obj.Func(3, 2), phép chia số nguyên 3 / 2 trả về 1. Khi gọi obj.Func(3.0, 2.0), các đối số kiểu double được ép kiểu ngầm định về int thành 3 và 2, thực hiện phép chia số nguyên 3 / 2 cho kết quả 1. Kết quả in ra liên tiếp hai giá trị 1 và 1 thành chuỗi 11."
+38,Inheritance_Catch_Order_Slicing,Easy,Output,"Kết quả thực hiện đoạn chương trình sau là gì?
+
+#include <iostream>
+using namespace std;
+class Base
+{
+    int prop;
+public:
+    virtual void Func() = 0;
+};
+class Derived : public Base
+{
+public:
+    void Func();
+};
+void Derived::Func()
+{
+    cout << ""ITF"";
+}
+int main()
+{
+    Derived obj;
+    obj.Func();
+    return 0;
+}",,ITF,Runtime Error,No output,Compile Error,,"Lớp Derived kế thừa từ lớp trừu tượng Base và đã định nghĩa đầy đủ phương thức thuần ảo Func(), do đó Derived trở thành một lớp cụ thể có thể khởi tạo đối tượng. Khi gọi phương thức Func() thông qua đối tượng obj của lớp Derived, chương trình thực thi mã lệnh bên trong Derived::Func() và in ra màn hình chuỗi ITF."

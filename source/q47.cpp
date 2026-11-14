@@ -1,35 +1,51 @@
 #include <iostream>
-#include <string>
 using namespace std;
-class Base{
-    public:
-        virtual string print() const;
+class Base
+{
+    int prop;
+public:
+    Base();
+    Base(int);
+    ~Base();
+    int getProp();
 };
-string Base::print() const{
-    return "B";
+Base::Base()
+    : prop(10)
+{
+}
+Base::Base(int prop)
+    : prop(prop)
+{
+}
+Base::~Base()
+{
+}
+int Base::getProp()
+{
+    return this->prop;
 }
 class Derived : public Base
 {
-    public:
-        virtual string print() const;
+    int prop;
+public:
+    Derived(int);
+    ~Derived();
+    int getProp();
 };
-string Derived::print() const
+Derived::Derived(int prop)
+    : prop(prop)
 {
-    return "D";
 }
-
-void describe(Base p){
-    cout << p.print();
+Derived::~Derived()
+{
 }
-
+int Derived::getProp()
+{
+    return this->prop;
+}
 int main()
 {
-    Base b;
-    Derived d;
-    
-    describe(b); 
-    
-    describe(d); 
-
+    Derived obj(100);
+    cout << obj.getProp() << obj.getProp();
     return 0;
 }

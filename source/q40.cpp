@@ -1,25 +1,16 @@
 #include <iostream>
 using namespace std;
-
-template <class T, int max> 
-int Func(T arr[], int var_x)
+template <class T>
+T Func(T& var_x, T& var_y)
 {
-    int var_y = max; 
-    for (int i = 0; i < var_x; i++)
-        if (arr[i] < var_y) 
-            var_y = arr[i];
-    return var_y; 
+    return (var_x > var_y ? var_x : var_y);
 }
-
 int main()
 {
-    int arr_x[] = { 10, 20, 15, 12 };
-    int var_x = sizeof(arr_x) / sizeof(arr_x[0]); 
-
-    char arr_y[] = { 1, 2, 3 }; 
-    int var_y = sizeof(arr_y) / sizeof(arr_y[0]); 
-
-    cout << Func<int, 10000>(arr_x, var_x) << Func<char, 256>(arr_y, var_y);
-    
+    int var_x = 5, var_y = 6, var_z;
+    long var_i = 10, var_j = 5, var_k;
+    var_z = Func(var_x, var_y);
+    var_k = Func(var_i, var_j);
+    cout << var_z << var_k;
     return 0;
 }

@@ -1,28 +1,16 @@
 #include <iostream>
 using namespace std;
-class One
-{
-    public:
-        double add(double x){
-            return x + 0.1;
-        }
-};
-class Two : public One
-{
-    public:
-
-        using One::add; 
-        
-        int add(int x)
-        {
-            return x + 1;
-        }
-};
 int main()
 {
-    Two obj;
-
-    cout << obj.add(10) << obj.add(10.5); 
-
+    try
+    {
+        throw 1;
+    }
+    catch (int& e)
+    {
+        cout << "exception number " << e;
+        return 0;
+    }
+    cout << "No exception";
     return 0;
 }

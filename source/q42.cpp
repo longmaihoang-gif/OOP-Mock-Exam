@@ -1,38 +1,19 @@
 #include <iostream>
 using namespace std;
-
 class Base
 {
-    double prop_b;
-    public:
-        virtual void Func(); 
+public:
+    Base() {}
+    Base(int x) {}
+    Base(int x, int y) {}
 };
-
-void Base::Func()
+class Child : public Base
 {
-    cout << "1";
-}
-
-class Derived : public Base
-{
-    int prop_d = 15; 
-    public:
-        void Func(); 
+    int _x;
 };
-
-void Derived::Func()
-{
-    cout << "2";
-}
-
 int main()
 {
-    Base* ptr = new Base(); 
-    Derived obj;            
-    
-    ptr = &obj;             
-    
-    ptr->Func();            
-
+    cout << sizeof(Base) << sizeof(Child);
+    system("pause");
     return 0;
 }

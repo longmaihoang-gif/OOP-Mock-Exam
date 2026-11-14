@@ -1,30 +1,35 @@
 #include <iostream>
-#include <typeinfo>
 using namespace std;
-
-struct Base {
-    virtual ~Base() {}
+class Base
+{
+protected:
+    int a;
+public:
+    Base() { a = 0; }
 };
-
-struct Derived : public Base {
-    int val = 99;
+class Derived1 : public Base
+{
+public:
+    int c;
 };
-
-struct Other : public Base {};
-
-int main() {
-    Base* b_ptr = new Other();
-    try {
-        Derived* d_ptr = dynamic_cast<Derived*>(b_ptr);
-        if (d_ptr == nullptr) {
-            cout << "PtrNull ";
-        }
-        Derived& d_ref = dynamic_cast<Derived&>(*b_ptr);
-        cout << d_ref.val;
-    }
-    catch (const bad_cast& e) {
-        cout << "RefBadCast";
-    }
-    delete b_ptr;
+class Derived2 : public Base
+{
+public:
+    int c;
+};
+class DerivedDerived : public Derived1, public Derived2
+{
+public:
+    void show();
+};
+void DerivedDerived::show()
+{
+    cout << a;
+}
+int main()
+{
+    DerivedDerived d;
+    d.show();
+    system("pause");
     return 0;
 }

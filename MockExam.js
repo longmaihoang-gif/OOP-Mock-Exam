@@ -360,26 +360,32 @@ function parseCsvToQuestions(csvText) {
 
         let id, topic, difficulty, question_type, question, code_file, optStartIndex, explanation;
 
+        // Giải mã ký tự trung gian [\n] thành dấu xuống dòng thật
+        const decodeSpecialChars = (str) => {
+            if (!str) return '';
+            return str.replace(/\[\\n\]/gi, '\n');
+        };
+
         if (hasTypeCol) {
             // Định dạng mới 12 cột: id,topic,difficulty,question_type,question,code_file,opt1..opt5,explanation
             id = parseInt(row[0]) || i;
             topic = row[1] || 'OOP';
             difficulty = row[2] || 'Medium';
             question_type = row[3] || 'Output';
-            question = row[4] || 'Câu hỏi';
+            question = decodeSpecialChars(row[4] || 'Câu hỏi');
             code_file = row[5] ? row[5].trim() : '';
             optStartIndex = 6;
-            explanation = row[11] || 'Chưa có giải thích.';
+            explanation = decodeSpecialChars(row[11] || 'Chưa có giải thích.');
         } else {
             // Định dạng cũ 11 cột: id,topic,difficulty,question,code_file,opt1..opt5,explanation
             id = parseInt(row[0]) || i;
             topic = row[1] || 'OOP';
             difficulty = row[2] || 'Medium';
-            question = row[3] || 'Câu hỏi';
+            question = decodeSpecialChars(row[3] || 'Câu hỏi');
             code_file = row[4] ? row[4].trim() : '';
             question_type = code_file ? 'Code' : 'Concept_Apply';
             optStartIndex = 5;
-            explanation = row[10] || 'Chưa có giải thích.';
+            explanation = decodeSpecialChars(row[10] || 'Chưa có giải thích.');
         }
 
         let isMulti = false;
@@ -394,7 +400,7 @@ function parseCsvToQuestions(csvText) {
         const rawOptions = [];
         for (let optIdx = optStartIndex; optIdx < optStartIndex + 5; optIdx++) {
             if (row[optIdx] && row[optIdx].trim().length > 0) {
-                rawOptions.push(row[optIdx].trim());
+                rawOptions.push(decodeSpecialChars(row[optIdx].trim()));
             }
         }
 

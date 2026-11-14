@@ -1,27 +1,28 @@
 #include <iostream>
 using namespace std;
-
-template <typename T>
-void print(T x)
+class Base
 {
-    cout << "T";
-}
-
-template <typename T>
-void print(T x, double y)
+public:
+    virtual static void Func();
+};
+void Base::Func()
 {
-    cout << "TD";
+    cout << "Base";
 }
-
-void print(int x)
+class Derived : public Base
 {
-    cout << "I";
+public:
+    static void Func();
+};
+void Derived::Func()
+{
+    cout << "Derived";
 }
-
 int main()
 {
-    print(5);
-    print(5.5);
-    print(1, 2.0);
+    Base* ptr = new Base();
+    Derived obj_b;
+    ptr = &obj_b;
+    ptr->Func();
     return 0;
 }

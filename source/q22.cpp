@@ -1,25 +1,35 @@
 #include <iostream>
-#include <exception>
-
 using namespace std;
-
-void my_unexpected() {
-    cout << "Unexpected called ";
-    exit(0);
+class Base
+{
+    double prop_d;
+public:
+    Base();
+    ~Base();
+};
+Base::Base()
+{
+    cout << "1";
 }
-
-void foo() throw(int) {
-    throw 3.14;
+Base::~Base()
+{
 }
-
-int main() {
-    set_unexpected(my_unexpected);
-    try {
-        foo();
-    } catch (int) {
-        cout << "Caught int ";
-    } catch (...) {
-        cout << "Caught unknown ";
-    }
+class Derived : public Base
+{
+    int prop_i = 15;
+public:
+    Derived();
+    ~Derived();
+};
+Derived::Derived()
+{
+    cout << "2";
+}
+Derived::~Derived()
+{
+}
+int main()
+{
+    Derived obj;
     return 0;
 }

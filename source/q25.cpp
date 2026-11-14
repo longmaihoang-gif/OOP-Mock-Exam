@@ -1,32 +1,26 @@
 #include <iostream>
 using namespace std;
-
-struct Base {
-    virtual void print() const { cout << "Base"; }
-};
-
-struct Derived : public Base {
-    void print() const override { cout << "Derived"; }
-};
-
-int main() {
-    try {
-        try {
-            throw Derived();
-        }
-        catch (Base& e) {
-            cout << "Catch1:";
-            e.print();
-            cout << " ";
-            throw e;
-        }
+void Func(int var_x)
+{
+    int var_y;
+    var_y = 1;
+    while (true)
+    {
+        if (var_y >= var_x)
+            throw var_y;
+        cout << var_y;
+        var_y++;
     }
-    catch (Derived& e) {
-        cout << "Catch2_Derived";
+}
+int main()
+{
+    try
+    {
+        Func(20);
     }
-    catch (Base& e) {
-        cout << "Catch2_Base:";
-        e.print();
+    catch (int e)
+    {
+        cout << e;
     }
     return 0;
 }

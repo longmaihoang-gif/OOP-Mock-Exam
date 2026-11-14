@@ -1,37 +1,24 @@
 #include <iostream>
 using namespace std;
-struct A
-{
 
-    int i;
-    char j;
-    float f;
-    void func(); 
+class Base {
+protected:
+    int a;
+public:
+    Base() : a(20) {}
 };
-void A::func() { }
 
-struct B
-{
-    public: 
-        int i;
-        char j;
-        float f;
-        void func();
+class derived : public Base {
+    int a;
+public:
+    derived() : a(10) {}
+    void math() {
+        // Fill your code here
+    }
 };
-void B::func() { }
 
-int main()
-{
-    A a; B b;
-    
-    a.i = b.i = 1;
-    a.j = b.j = 'c';
-    a.f = b.f = 3.14159;
-    
-    a.func(); 
-    b.func(); 
-    
-    cout << "Allocated"; 
-    
+int main() {
+    derived obj;
+    obj.math();
     return 0;
 }

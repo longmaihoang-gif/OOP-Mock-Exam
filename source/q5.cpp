@@ -1,28 +1,17 @@
 #include <iostream>
 using namespace std;
-
-void Func(int var_x)
+template<int n>
+struct Exam
 {
-    int var_y = 1;
-    while (true)
-    {
-        if (var_y >= var_x)
-            throw var_y;
-
-        cout << var_y;
-        var_y++;
-    }
-}
-
+    static const int prop = 2 * Exam<n - 1>::prop;
+};
+template<>
+struct Exam<0>
+{
+    static const int prop = 1;
+};
 int main()
 {
-    try
-    {
-        Func(2);
-    }
-    catch (int e)
-    {
-        cout << "exception:" << e;
-    }
+    cout << Exam<10>::prop;
     return 0;
 }

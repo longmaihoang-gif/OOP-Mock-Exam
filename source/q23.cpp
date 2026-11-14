@@ -1,15 +1,41 @@
 #include <iostream>
-
 using namespace std;
-
-int main() {
-    try {
-        throw 10;
-    } catch (...) {
-        cout << "Catch All ";
-    } catch (int e) {
-        cout << "Catch Int: " << e << " ";
+class Base
+{
+protected:
+    int prop;
+public:
+    Base();
+    Base(int);
+    virtual ~Base();
+    virtual int getProp();
+};
+Base::Base()
+    : prop(34)
+{}
+Base::Base(int prop)
+    : prop(prop)
+{}
+Base::~Base()
+    {
+        if (this->prop < 0)
+            throw this->prop;
     }
-    cout << "End";
+int Base::getProp()
+    {
+        if (this->prop < 0)
+            throw this->prop;
+    }
+int main()
+{
+    try
+    {
+        Base obj(-25);
+        cout << obj.getProp();
+    }
+    catch (int)
+    {
+        cout << "Error!";
+    }
     return 0;
 }

@@ -1,24 +1,47 @@
 #include <iostream>
 using namespace std;
-
-struct a
+class Base
 {
-    int count;
+public:
+    virtual void Func() const = 0;
 };
-
-struct b
+class DerivedA : virtual public Base
 {
-    int* value;
+public:
+    void Func() const;
 };
-
-struct c : public a, public b
+void DerivedA::Func() const
 {
+    cout << "1";
+}
+class DerivedB : virtual public Base
+{
+public:
+    void Func() const;
 };
-
+void DerivedB::Func() const
+{
+    cout << "2";
+}
+class DerivedC : public DerivedA, DerivedB
+{
+public:
+    void Func() const;
+};
+void DerivedC::Func() const
+{
+    DerivedB::Func();
+}
 int main()
 {
-    c* p = new c;
-    p->value = 0; 
-    cout << "DUT";
+    DerivedC obj_c;
+    DerivedA obj_a;
+    DerivedB obj_b;
+    Base* arr[3];
+    arr[0] = &obj_c;
+    arr[1] = &obj_a;
+    arr[2] = &obj_b;
+    for (int i = 0; i < 3; i++)
+        arr[i]->Func();
     return 0;
 }

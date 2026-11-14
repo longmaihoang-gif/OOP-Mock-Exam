@@ -1,51 +1,49 @@
-#include "iostream" 
+#include <iostream>
 using namespace std;
-
 class Base
 {
-    int prop;
     public:
-        Base(int = 0);
-        void Func();
+        virtual void Func();
 };
-
-Base::Base(int prop) : prop(prop) 
-{ }
-
 void Base::Func()
 {
-    cout << this->prop;
+    cout << "Base";
 }
-
 class Derived : public Base
 {
-    int prop_d;
     public:
-        Derived(int = 0);
         void Func();
 };
-
-Derived::Derived(int prop_d)
-{
-    
-    this->prop_d = prop_d;
-}
-
 void Derived::Func()
 {
-    cout << this->prop_d;
+    cout << "Derived";
 }
-
+class DerivedA : public Derived
+{
+    public:
+        void Func();
+};
+void DerivedA::Func()
+{
+    cout << "DerivedA";
+}
+class DerivedB : public Derived
+{
+    public:
+        void Func();
+};
+void DerivedB::Func()
+{
+    cout << "DerivedB";
+}
 int main()
 {
-    Base obj_b(10);      
-    Base& obj_r = obj_b; 
-    
-    Derived obj_d(20);   
-    
-    obj_r = obj_d;       
-
-    obj_d.Func();        
-
+    Base* ptr = new Base();
+    DerivedA obj_a;
+    DerivedB obj_b;
+    *ptr = obj_a;
+    ptr->Func();
+    ptr = &obj_a;
+    ptr->Func();
     return 0;
 }

@@ -608,6 +608,8 @@ button {
     line-height: 1.5;
     margin-bottom: 1.5rem;
     color: #FFFFFF;
+    white-space: pre-wrap;
+    word-break: break-word;
 }
 
 .code-wrapper {
@@ -744,6 +746,8 @@ button {
 .option-text {
     flex: 1;
     line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
 }
 
 /* TRẠNG THÁI ĐÃ CHỌN TRONG PHÒNG THI THẬT */
@@ -964,6 +968,8 @@ button {
     font-size: 0.92rem;
     line-height: 1.6;
     color: #E2E8F0;
+    white-space: pre-wrap;
+    word-break: break-word;
 }
 
 /* FOOTER NÚT BẤM */
@@ -1082,12 +1088,16 @@ button {
     font-weight: 600;
     margin-bottom: 0.8rem;
     color: #FFFFFF;
+    white-space: pre-wrap;
+    word-break: break-word;
 }
 
 .review-answer-row {
     font-size: 0.9rem;
     margin-bottom: 0.35rem;
     color: #D1D5DB;
+    white-space: pre-wrap;
+    word-break: break-word;
 }
 
 .result-actions {

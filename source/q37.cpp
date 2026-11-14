@@ -1,64 +1,19 @@
 #include <iostream>
 using namespace std;
-
-class SV
+template<class T>
+class Exam
 {
-    protected:
-        int MSSV;
-    public:
-        void getMSSV(int MSSV) { this->MSSV = MSSV; }
-        void putMSSV() {} 
+public:
+    T Func(const T&, const T&);
 };
-
-class Test : public SV
+template<class T>
+T Exam<T>::Func(const T& var_x, const T& var_y)
 {
-    protected:
-        double mark1, mark2;
-    public:
-        void getMark(double mark1, double mark2) 
-        {
-            this->mark1 = mark1;
-            this->mark2 = mark2;
-        }
-        void putMark() {} 
-};
-
-class Sports 
-{
-    protected:
-        double score;
-    public:
-        void getScore(double score) { this->score = score; }
-        void putScore() {} 
-};
-
-class Result : public Test, public Sports
-{
-    double total;
-    public:
-        void display();
-};
-
-void Result::display()
-{
-    
-    this->total = this->mark1 + this->mark2 + this->score;
-
-    putMSSV();
-    putMark();
-    putScore();
-    
-    cout << this->total; 
+    return var_x / var_y;
 }
-
 int main()
 {
-    Result SV;
-    SV.getMSSV(123);         
-    SV.getMark(27.5, 33.0);  
-    SV.getScore(6.0);        
-    
-    SV.display();
-
+    Exam<int> obj;
+    cout << obj.Func(3, 2) << obj.Func(3.0, 2.0);
     return 0;
 }

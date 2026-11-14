@@ -1,51 +1,27 @@
 #include <iostream>
-
 using namespace std;
-
-class ExamA
+class Base
+{
+public:
+    virtual void show();
+};
+void Base::show()
+{
+    cout << "B";
+}
+class Derived : public Base
 {
     public:
-        
-        void* operator new(size_t) throw (const char*);
-        
-        void operator delete(void*);
+    void show();
 };
-
-void* ExamA::operator new(size_t size)
+void Derived::show()
 {
-    void* ptr = malloc(size);
-    if (ptr == 0)
-        throw "Operator new ExamA"; 
-    return ptr; 
+    cout << "D";
 }
-
-void ExamA::operator delete(void* ptr)
-{
-    cout << "Operator delete ExamA" << endl; 
-    free(ptr);
-}
-
-class ExamB
-{
-    int arr[100];
-    public:
-        
-        void operator delete(void*, size_t) throw (const char*);
-};
-
-void ExamB::operator delete(void* ptr, size_t size)
-{
-    cout << "Operator delete ExamB" << endl; 
-    free(ptr);
-}
-
 int main()
 {
-    ExamA* ptr_a = new ExamA; 
-    delete ptr_a;             
-
-    ExamB* ptr_b = new ExamB; 
-    delete ptr_b;             
-
+    Base *bp = new Derived;
+    bp->Base::show();
+    system("pause");
     return 0;
 }

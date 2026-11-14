@@ -1,25 +1,26 @@
 #include <iostream>
 using namespace std;
-template<class T>
-class Exam
+class Base
 {
-    public:
-        Exam();
-        ~Exam();
+    int _x;
+public:
+    Base(int x) : _x(x)
+    {
+        cout << "A";
+    }
 };
-template<typename T>
-Exam<T>::Exam()
+class Child : public Base
 {
-    cout << "C";
-}
-template<typename T>
-Exam<T>::~Exam()
-{
-    cout << "D";
-}
+    int _y;
+public:
+    Child(int x, int y) : Base(x), _y(y)
+    {
+        cout << "B";
+    }
+};
 int main()
 {
-
-    Exam obj;
+    Child c1(1, 2);
+    system("pause");
     return 0;
 }

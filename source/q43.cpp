@@ -1,40 +1,17 @@
 #include <iostream>
 using namespace std;
-class ExamA
+template <typename T = double, int count = 3>
+T Func(T var_x)
 {
-    mutable int prop;
-    public:
-        ExamA();
-        ~ExamA();
-};
-ExamA::ExamA()
-{
-    cout << "IT"; 
+    for (int i = 0; i < count; ++i)
+    {
+        var_x = var_x * var_x;
+    }
+    return var_x;
 }
-ExamA::~ExamA()
-{
-    cout << "ITF"; 
-}
-
-class ExamB : public ExamA
-{
-    public:
-        ExamB();
-        ~ExamB();
-};
-ExamB::ExamB()
-{
-    cout << "DUT"; 
-}
-ExamB::~ExamB()
-{
-    cout << "DHBK"; 
-}
-
 int main()
 {
-    ExamB obj; 
-
+    double var_x = 2.1;
+    cout << var_x << Func<>(var_x);
     return 0;
-
 }

@@ -1,31 +1,25 @@
 #include <iostream>
-#include <string>
 using namespace std;
-
-class Base
+template <class T>
+class Exam
 {
 public:
-    virtual Base();
+    Exam();
+    ~Exam();
+    T getData(T);
 };
-
-Base::Base()
+template <class T>
+T Exam<T>::getData(T var_x)
 {
-    cout << "Base";
+    return var_x;
 }
-
-class Derived : public Base
-{
-public:
-    Base();
-};
-
-Derived::Base()
-{
-    cout << "Derived";
-}
-
+template <class T>
+Exam<T>::Exam() {}
+template <class T>
+Exam<T>::~Exam() {}
 int main()
 {
-    Base obj;
+    Exam<char> obj;
+    cout << obj.getData('K');
     return 0;
 }

@@ -1,28 +1,26 @@
 #include <iostream>
 using namespace std;
-
-class MotorVehicle {
+template<class T>
+class Exam
+{
+    T prop;
 public:
-    virtual void describe() const { cout << "MotorVehicle\n"; }
+    Exam();
+    ~Exam();
 };
-
-class Car : public MotorVehicle {
-public:
-    void describe() const override { cout << "Car\n"; }
-};
-
-void testDrive(int type) {
-    try {
-        if (type == 1) throw Car();
-        else throw MotorVehicle();
-    } catch (const MotorVehicle& e) {
-        cout << "Caught MotorVehicle reference\n";
-    } catch (const Car& e) {
-        cout << "Caught Car reference\n";
-    }
+template<class T>
+Exam<T>::Exam()
+{
 }
-
-int main() {
-    testDrive(1);
+template<class T>
+Exam<T>::~Exam()
+{
+}
+int main()
+{
+    Exam<char> obj_c;
+    Exam<int> obj_i;
+    Exam<double> obj_d;
+    cout << sizeof(obj_c) << sizeof(obj_i) << sizeof(obj_d);
     return 0;
 }

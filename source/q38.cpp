@@ -1,25 +1,23 @@
 #include <iostream>
 using namespace std;
-
-template <class T>
-T Func(T& var_x, T& var_y)
+class Base
 {
-    cout << "1";
-    return (var_x > var_y) ? var_x : var_y;
-}
-
-template <>
-int Func<int>(int& var_x, int& var_y)
+    int prop;
+public:
+    virtual void Func() = 0;
+};
+class Derived : public Base
 {
-    cout << "2"; 
-    return (var_x > var_y) ? var_x : var_y; 
+public:
+    void Func();
+};
+void Derived::Func()
+{
+    cout << "ITF";
 }
-
 int main()
 {
-    int var_x = 10, var_y = 20;
-
-    cout << Func<int>(var_x, var_y);
-
+    Derived obj;
+    obj.Func();
     return 0;
 }

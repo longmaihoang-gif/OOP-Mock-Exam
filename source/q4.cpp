@@ -1,28 +1,19 @@
 #include <iostream>
+#include <exception>
 using namespace std;
-
-double Func(int var_x, int var_y)
-{
-    if (var_y == 0)
-    {
-        throw "Error!";
-    }
-    return (var_x / var_y);
-}
-
 int main()
 {
-    int var_x = 50;
-    int var_y = 0;
-    double var_z = 0;
     try
     {
-        var_z = Func(var_x, var_y);
-        cout << var_z;
+        int* arr_x = new int[100000000];
+        int* arr_y = new int[100000000];
+        int* arr_z = new int[100000000];
+        int* arr_t = new int[100000000];
+        cout << "Success !";
     }
-    catch (const char* e)
+    catch (bad_alloc&)
     {
-        cout << e;
+        cout << "Error !";
     }
     return 0;
 }

@@ -1,37 +1,58 @@
 #include <iostream>
 using namespace std;
-
 class Base
 {
-    public:
-        int x, y;
-        Base(int, int);
+public:
+    Base();
+    ~Base();
 };
-
-Base::Base(int i, int j)
+Base::Base()
 {
-    this->x = i;
-    this->y = j;
+    cout << "Base";
 }
-
+Base::~Base()
+{
+}
 class Derived : public Base
 {
-    public:
-        Derived(int, int);
-        void print();
+public:
+    Derived();
+    ~Derived();
 };
-
-Derived::Derived(int i, int j) : x(i), y(j) 
-{ }
-
-void Derived::print()
+Derived::Derived()
 {
-    cout << this->x << this->y;
+    cout << "Derived";
 }
-
-int main(void)
+Derived::~Derived()
 {
-    Derived q(10, 10);
-    q.print();
+}
+class DerivedA : public Derived
+{
+public:
+    DerivedA();
+    ~DerivedA();
+};
+DerivedA::DerivedA() {
+    cout << "DerivedA";
+}
+DerivedA::~DerivedA()
+{
+}
+class DerivedB : public Derived
+{
+public:
+    DerivedB();
+    ~DerivedB();
+};
+DerivedB::DerivedB()
+{
+    cout << "DerivedB";
+}
+DerivedB::~DerivedB()
+{
+}
+int main()
+{
+    DerivedA obj;
     return 0;
 }

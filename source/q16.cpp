@@ -1,36 +1,16 @@
-#include <iostream>
-#include <exception>
+#include<iostream>
 using namespace std;
-
-void FuncExp()
+template<class T, class U, class V = double>
+class Exam
 {
-    cout << "Exception:";
-    throw;
-}
-
-void Func() throw(int, bad_exception)
+    T prop_x;
+    U prop_y;
+    V prop_z;
+};
+int main()
 {
-    throw 'x';
-}
-
-int main(void)
-{
-    set_unexpected(FuncExp);
-    try
-    {
-        Func();
-    }
-    catch (int)
-    {
-        cout << "int";
-    }
-    catch (bad_exception be)
-    {
-        cout << "bad_exception";
-    }
-    catch (...)
-    {
-        cout << "other exception";
-    }
+    Exam<int, int> obj_ii;
+    Exam<double, double> obj_dd;
+    cout << sizeof(obj_ii) << sizeof(obj_dd);
     return 0;
 }

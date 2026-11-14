@@ -1,22 +1,22 @@
 #include <iostream>
 using namespace std;
-
 int main()
 {
-    int var_i = -12;
-    try
-    {
-        cout << "Inside try" << endl;
-        if (var_i < 0)
-        {
-            throw var_i;
-            cout << "After throw" << endl;
-        }
-    }
-    catch (int var_i)
-    {
-        cout << "Exception Caught" << endl;
-    }
-    cout << "After catch" << endl;
-    return 0;
+		try
+		{
+				try
+				{
+						throw 20;
+				}
+				catch (int e)
+				{
+						cout << "Inner Catch" << endl;
+						throw;
+				}
+		}
+		catch (int e)
+		{
+				cout << "Outer Catch" << endl;
+		}
+		return 0;
 }
