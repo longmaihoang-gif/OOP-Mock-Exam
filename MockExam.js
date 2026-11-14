@@ -756,12 +756,13 @@ async function renderCurrentQuestion() {
 async function prefetchCodeFile(filename) {
     if (!filename) return;
     const cleanPath = filename.startsWith('source/') ? filename : `source/${filename}`;
-    if (STATE.codeCache[cleanPath]) return;
+    if (STATE.codeCache[cleanPath] || STATE.codeCache[filename]) return;
     try {
         const response = await fetch(cleanPath);
         if (response.ok) {
             const text = await response.text();
             STATE.codeCache[cleanPath] = text;
+            STATE.codeCache[filename] = text;
         }
     } catch (e) {}
 }
@@ -769,8 +770,9 @@ async function prefetchCodeFile(filename) {
 async function loadCodeSnippet(filename) {
     if (!filename) return;
     const cleanPath = filename.startsWith('source/') ? filename : `source/${filename}`;
-    if (STATE.codeCache[cleanPath]) {
-        DOM.codeBlock.innerHTML = highlightCppCode(STATE.codeCache[cleanPath]);
+    const cached = STATE.codeCache[cleanPath] || STATE.codeCache[filename];
+    if (cached) {
+        DOM.codeBlock.innerHTML = highlightCppCode(cached);
         return;
     }
 
@@ -781,6 +783,7 @@ async function loadCodeSnippet(filename) {
         if (response.ok) {
             const text = await response.text();
             STATE.codeCache[cleanPath] = text;
+            STATE.codeCache[filename] = text;
             DOM.codeBlock.innerHTML = highlightCppCode(text);
         } else {
             DOM.codeBlock.innerHTML = `<span style="color: #6A9955; font-style: italic;">// File ${escapeHtml(cleanPath)} chưa được tạo hoặc không tìm thấy.</span>`;
@@ -1227,7 +1230,7 @@ function renderResultScreen(score, total, percent, durationStr) {
                                 <span class="code-dot dot-green"></span>
                                 <span class="code-filename">${escapeHtml(q.code_file)}</span>
                             </div>
-                            <pre class="code-content"><code class="review-code-block">${STATE.codeCache[q.code_file] ? highlightCppCode(STATE.codeCache[q.code_file]) : '// Đang tải mã nguồn...'}</code></pre>
+                            <pre class="code-content"><code class="review-code-block">${(STATE.codeCache[q.code_file] || STATE.codeCache[`source/${q.code_file}`]) ? highlightCppCode(STATE.codeCache[q.code_file] || STATE.codeCache[`source/${q.code_file}`]) : '// Đang tải mã nguồn...'}</code></pre>
                         </div>
                     </details>
                 </div>
@@ -1238,6 +1241,29 @@ function renderResultScreen(score, total, percent, durationStr) {
                 💡 <strong>Giải mã cạm bẫy:</strong> ${escapeHtml(q.explanation)}
             </div>
         `;
+
+        if (q.code_file) {
+            const cleanPath = q.code_file.startsWith('source/') ? q.code_file : `source/${q.code_file}`;
+            const cachedCode = STATE.codeCache[cleanPath] || STATE.codeCache[q.code_file];
+            const codeEl = item.querySelector('.review-code-block');
+            if (codeEl) {
+                if (cachedCode) {
+                    codeEl.innerHTML = highlightCppCode(cachedCode);
+                } else {
+                    fetch(cleanPath).then(res => {
+                        if (res.ok) return res.text();
+                        throw new Error('Not found');
+                    }).then(text => {
+                        STATE.codeCache[cleanPath] = text;
+                        STATE.codeCache[q.code_file] = text;
+                        codeEl.innerHTML = highlightCppCode(text);
+                    }).catch(() => {
+                        codeEl.innerHTML = `<span style="color: #6A9955; font-style: italic;">// Không thể tải mã nguồn ${escapeHtml(cleanPath)}</span>`;
+                    });
+                }
+            }
+        }
+
         DOM.reviewList.appendChild(item);
     });
 }
