@@ -621,8 +621,8 @@ async function renderCurrentQuestion() {
     const progressPercent = ((STATE.currentIndex + 1) / total) * 100;
     DOM.progressBarFill.style.width = `${progressPercent}%`;
 
-    // Hiển thị nội dung câu hỏi
-    DOM.questionText.textContent = q.question;
+    // Hiển thị nội dung câu hỏi (Hỗ trợ Markdown: bảng, ảnh, code inline, in đậm/nghiêng)
+    DOM.questionText.innerHTML = renderMarkdown(q.question);
 
     // Hiển thị Code Snippet
     if (q.code_file && q.code_file.trim().length > 0) {
@@ -706,7 +706,7 @@ async function renderCurrentQuestion() {
         btn.innerHTML = `
             ${q.isMulti ? `<span class="option-checkbox ${isChosen ? 'checked' : ''}"></span>` : ''}
             <span class="option-key ${q.isMulti ? 'checkbox-key' : ''}">${alphabet[idx]}</span>
-            <span class="option-text">${escapeHtml(opt.text)}</span>
+            <span class="option-text">${renderMarkdown(opt.text)}</span>
             ${tagHtml}
         `;
 
@@ -744,7 +744,7 @@ async function renderCurrentQuestion() {
         } else if (DOM.expHeading) {
             DOM.expHeading.textContent = 'BÍ KÍP GIẢI MÃ CẠM BẪY';
         }
-        DOM.expContent.textContent = q.explanation;
+        DOM.expContent.innerHTML = renderMarkdown(q.explanation);
     } else {
         DOM.explanationBox.classList.add('hidden');
     }
@@ -1218,7 +1218,7 @@ function renderResultScreen(score, total, percent, durationStr) {
                     ${isCorrect ? '✓ CHÍNH XÁC (+1đ)' : '✗ CHƯA ĐÚNG (0đ)'}
                 </span>
             </div>
-            <div class="review-q-text">${escapeHtml(q.question)}</div>
+            <div class="review-q-text">${renderMarkdown(q.question)}</div>
             ${q.code_file ? `
                 <div class="review-code-wrapper">
                     <details class="review-code-details">
@@ -1238,7 +1238,7 @@ function renderResultScreen(score, total, percent, durationStr) {
             <div class="review-answer-row">Lựa chọn của ${getUserLabel()}: <strong style="color: ${isCorrect ? '#A7F3D0' : '#FECACA'}">${escapeHtml(chosenText)}</strong></div>
             ${!isCorrect ? `<div class="review-answer-row">Đáp án chuẩn xác: <strong style="color: #A7F3D0">${escapeHtml(correctText)}</strong></div>` : ''}
             <div style="font-size: 0.85rem; color: #9CA3AF; margin-top: 0.5rem; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 0.5rem;">
-                💡 <strong>Giải mã cạm bẫy:</strong> ${escapeHtml(q.explanation)}
+                💡 <strong>Giải mã cạm bẫy:</strong> ${renderMarkdown(q.explanation)}
             </div>
         `;
 
@@ -1559,4 +1559,138 @@ function escapeHtml(text) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+}
+
+function sanitizeImageUrl(url) {
+    const trimmed = (url || '').trim();
+    if (!trimmed) return '';
+    // Chặn các giao thức nguy hiểm như javascript:, vbscript:, data:text/html
+    if (/^(?:javascript|vbscript):/i.test(trimmed)) return '';
+    if (/^data:/i.test(trimmed) && !/^data:image\/(?:png|jpe?g|gif|webp|svg\+xml);/i.test(trimmed)) {
+        return '';
+    }
+    return trimmed;
+}
+
+function renderInlineMarkdown(escapedText, codeTokens) {
+    if (!escapedText) return '';
+
+    // Ảnh: ![alt](src)
+    let html = escapedText.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, rawUrl) => {
+        const safeUrl = sanitizeImageUrl(rawUrl.replace(/&amp;/g, '&'));
+        if (!safeUrl) return `<span>[Ảnh không hợp lệ]</span>`;
+        const idx = codeTokens.length;
+        codeTokens.push(
+            `<div class="md-image-wrap"><img class="md-image" src="${escapeHtml(safeUrl)}" alt="${alt}" loading="lazy" onerror="this.parentElement.classList.add('md-image-error'); this.alt='⚠️ Không tải được ảnh: ' + this.getAttribute('src');"></div>`
+        );
+        return `\u0000MD_TOKEN_${idx}\u0000`;
+    });
+
+    // In đậm & In nghiêng
+    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+
+    return html;
+}
+
+function parseMarkdownTableRows(lines, startIndex) {
+    const parseCells = (line) => {
+        let trimmed = line.trim();
+        if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+        if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+        return trimmed.split('|').map(c => c.trim());
+    };
+
+    if (startIndex + 1 >= lines.length) return null;
+    const headerLine = lines[startIndex];
+    const sepLine = lines[startIndex + 1];
+    if (!headerLine.includes('|') || !sepLine.includes('|')) return null;
+
+    const sepCells = parseCells(sepLine);
+    if (sepCells.length === 0 || !sepCells.every(c => /^:?-{3,}:?$/.test(c))) {
+        return null;
+    }
+
+    const alignments = sepCells.map(c => {
+        if (c.startsWith(':') && c.endsWith(':')) return 'center';
+        if (c.endsWith(':')) return 'right';
+        return 'left';
+    });
+
+    const headers = parseCells(headerLine);
+    const bodyRows = [];
+    let nextIndex = startIndex + 2;
+
+    while (nextIndex < lines.length) {
+        const rowLine = lines[nextIndex];
+        if (!rowLine.trim() || !rowLine.includes('|')) break;
+        bodyRows.push(parseCells(rowLine));
+        nextIndex++;
+    }
+
+    return { headers, alignments, bodyRows, nextIndex };
+}
+
+function renderMarkdown(rawText) {
+    if (!rawText) return '';
+
+    const normalized = String(rawText).replace(/\r\n?/g, '\n');
+    const tokens = [];
+
+    // 1. Tách khối code ```lang ... ``` trước để bảo toàn nội dung bên trong
+    let text = normalized.replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = tokens.length;
+        const cleanCode = code.replace(/\n$/, '');
+        const isCpp = /^(?:cpp|c\+\+|c)$/i.test(lang || '');
+        const renderedCode = isCpp ? highlightCppCode(cleanCode) : escapeHtml(cleanCode);
+        tokens.push(`<pre class="md-code-block"><code>${renderedCode}</code></pre>`);
+        return `\u0000MD_TOKEN_${idx}\u0000`;
+    });
+
+    // 2. Tách inline code `...`
+    text = text.replace(/`([^`\n]+)`/g, (_, code) => {
+        const idx = tokens.length;
+        tokens.push(`<code class="md-inline-code">${escapeHtml(code)}</code>`);
+        return `\u0000MD_TOKEN_${idx}\u0000`;
+    });
+
+    // 3. Escape HTML toàn bộ phần văn bản còn lại (tránh mất vector<int>, #include <...>)
+    text = escapeHtml(text);
+
+    // 4. Duyệt từng dòng để dựng Bảng Markdown hoặc văn bản thường
+    const lines = text.split('\n');
+    const outputParts = [];
+    let i = 0;
+
+    while (i < lines.length) {
+        const table = parseMarkdownTableRows(lines, i);
+        if (table) {
+            const thHtml = table.headers.map((h, colIdx) => {
+                const align = table.alignments[colIdx] || 'left';
+                return `<th style="text-align:${align}">${renderInlineMarkdown(h, tokens)}</th>`;
+            }).join('');
+
+            const tbodyHtml = table.bodyRows.map(row => {
+                const tds = table.headers.map((_, colIdx) => {
+                    const align = table.alignments[colIdx] || 'left';
+                    const cellText = row[colIdx] !== undefined ? row[colIdx] : '';
+                    return `<td style="text-align:${align}">${renderInlineMarkdown(cellText, tokens)}</td>`;
+                }).join('');
+                return `<tr>${tds}</tr>`;
+            }).join('');
+
+            outputParts.push(`<div class="md-table-wrap"><table class="md-table"><thead><tr>${thHtml}</tr></thead><tbody>${tbodyHtml}</tbody></table></div>`);
+            i = table.nextIndex;
+        } else {
+            outputParts.push(renderInlineMarkdown(lines[i], tokens));
+            i++;
+        }
+    }
+
+    let finalHtml = outputParts.join('\n');
+
+    // 5. Khôi phục các token code / ảnh đã tách
+    finalHtml = finalHtml.replace(/\u0000MD_TOKEN_(\d+)\u0000/g, (_, idx) => tokens[Number(idx)] || '');
+
+    return finalHtml;
 }

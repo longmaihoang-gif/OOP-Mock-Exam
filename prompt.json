@@ -1,10 +1,10 @@
 {
     "generation_settings": {
-        "default_model": "gemini-3.5-flash-lite",
+        "default_model": "gemini-3.6-flash",
         "thinking_budget": 3072,
         "batch_size": 5,
         "cooldown_seconds": 3.5,
-        "code_ratio": 0.95,
+        "code_ratio": 0.0,
         "difficulty_weights": {
             "Easy": 0.15,
             "Medium": 0.35,
@@ -13,13 +13,13 @@
             "Boss": 0.10
         },
         "question_type_weights": {
-            "Output": 0.40,
-            "Order_Trace": 0.10,
-            "Calculation": 0.15,
-            "Code_Completion": 0.10,
-            "Error_Check": 0.10,
-            "Concept_Apply": 0.05,
-            "Multi_Select": 0.10
+            "Output": 0.0,
+            "Order_Trace": 0.20,
+            "Calculation": 0.30,
+            "Code_Completion": 0.0,
+            "Error_Check": 0.0,
+            "Concept_Apply": 0.35,
+            "Multi_Select": 0.15
         },
         "theory_compatible_types": [
             "Concept_Apply",
@@ -29,147 +29,113 @@
         ],
         "topic_affinity": {
             "Smokescreen": [
-                "Stack_Unwinding_Memory_Management",
-                "Exception_Specification_Unexpected",
-                "Inheritance_Catch_Order_Slicing"
+                "Virtual_Address_Translation",
+                "Page_Replacement_Algorithms",
+                "File_Systems_Disk_Allocation"
             ],
             "Calculation": [
-                "Exception_Basics_Syntax",
-                "Stack_Unwinding_Memory_Management"
+                "Virtual_Address_Translation",
+                "File_Systems_Disk_Allocation",
+                "Disk_IO_Storage_Management"
             ]
         }
     },
     "topics": [
         {
-            "id": "Traditional_Error_vs_Exception",
-            "name": "Traditional Error Handling vs C++ Exceptions",
-            "description": "So sánh cơ chế xử lý lỗi truyền thống vs Ngoại lệ C++ (Slide 2-6): các hạn chế của xử lý lỗi truyền thống (mã lỗi qua return, biến toàn cục errno, tham số tham chiếu status &); ưu điểm của ngoại lệ (tách biệt mã xử lý lỗi ra khỏi thuật toán chính, cho phép 1 hàm thông báo nhiều loại ngoại lệ, không bắt buộc mọi hàm trung gian phải xử lý lỗi, không thể bỏ qua ngoại lệ kẻo kết thúc chương trình)."
+            "id": "Memory_Allocation_Paging",
+            "name": "Chương 4: Cấp phát Bộ nhớ, Phân trang, COW & TLB",
+            "description": "Các chiến lược cấp phát vùng nhớ trống liên tục (First Fit, Best Fit, Worst Fit), phân mảnh trong (Internal fragmentation) và phân mảnh ngoài (External fragmentation) trong Paging, kỹ thuật Copy-on-Write (COW), bảng TLB và kiểm tra quyền bảo vệ (Valid, Modified, Protection R/W/X), cùng các bit trạng thái trong Page Table Entry (Present/Absent, Modified, Referenced)."
         },
         {
-            "id": "Exception_Basics_Syntax",
-            "name": "Exception Basics & Execution Flow (try, throw, catch)",
-            "description": "Cơ chế và cú pháp cơ bản (Slide 7-19): điểm ném ngoại lệ (throw point) với lệnh throw <object>; ném các kiểu có sẵn (int, char*, string) và lớp tự tạo; cú pháp khối try - catch; luồng điều khiển khi có lỗi vs bình thường; bắt ngoại lệ theo tham chiếu (catch (string& s)) để tăng hiệu năng và tránh slicing; kỹ thuật dùng biến cờ bool và vòng lặp do-while để yêu cầu người dùng nhập lại khi gặp ngoại lệ."
+            "id": "Virtual_Address_Translation",
+            "name": "Chương 4: Địa chỉ ảo, Bảng trang Nhiều mức & Ánh xạ MMU",
+            "description": "Tính toán độ dài địa chỉ ảo và số lượng trang ảo từ kích thước trang, ánh xạ địa chỉ ảo 48-bit trên Linux (Global directory), chuyển đổi địa chỉ ảo sang địa chỉ vật lý qua bảng trang 1 mức bằng MMU, và phân tích bảng trang 2 mức (PT1, PT2, offset) từ hệ thập lục phân sang hệ thập phân."
         },
         {
-            "id": "Exception_Matching_Rules",
-            "name": "Exception Matching & Strict Type Matching Rules",
-            "description": "Quy tắc so khớp kiểu dữ liệu trong catch (Slide 20): kiểm tra tuần tự từ trên xuống dưới theo thứ tự liệt kê; khi tìm thấy kiểu ăn khớp thì giải quyết xong và dừng lại; tính nghiêm ngặt không ép kiểu tự động (throw float sẽ không khớp với catch(int)); đối tượng hoặc tham chiếu kiểu lớp dẫn xuất sẽ khớp với lệnh catch dành cho lớp cơ sở."
+            "id": "Page_Replacement_Algorithms",
+            "name": "Chương 4: Thuật toán Thay thế trang (NRU, Second Chance, LRU, Optimal)",
+            "description": "Các thuật toán thay thế trang trong bộ nhớ ảo: vai trò của bit Reference (R) và bit Modified (M), đếm số lỗi trang và truy vết thuật toán Optimal, LRU, Second Chance, FIFO, NRU."
         },
         {
-            "id": "Inheritance_Catch_Order_Slicing",
-            "name": "Inheritance Catch Order & Object Slicing Prevention",
-            "description": "Bắt ngoại lệ trong cây thừa kế (Slide 20-21, 24): quy tắc bắt buộc xếp lệnh catch cho lớp dẫn xuất (con) lên trước lớp cơ sở (cha); ví dụ cây MotorVehicle (Car, Truck): nếu để MotorVehicle lên đầu thì catch của Car và Truck sẽ không bao giờ chạy; tầm quan trọng của việc bắt bằng tham chiếu catch(Base&) để ngăn chặn hiện tượng cắt gọt đối tượng (Object Slicing) và bảo toàn thuộc tính lớp con."
+            "id": "Disk_IO_Storage_Management",
+            "name": "Chương 5: Quản lý Vào/Ra (I/O), Cấu trúc Đĩa & Lập lịch Đĩa",
+            "description": "Thiết bị khối (Block) và thiết bị ký tự (Character), kết nối Daisy chain, kỹ thuật DMA, kiến trúc 4 lớp phần mềm Vào/Ra, cấu trúc đĩa cứng/đĩa mềm (CHS, LBA, MBR/Sector 0, Partition Table, lệnh RECALIBRATE, Low-level formatting) và các thuật toán lập lịch đĩa (FCFS, SSTF/SSF, SCAN/Elevator, C-SCAN)."
         },
         {
-            "id": "Catch_All_Wildcard",
-            "name": "Catch-All Wildcard (catch (...)) & Placement Rules",
-            "description": "Khối bắt mọi ngoại lệ catch (...) (Slide 22): khả năng bắt tất cả các loại ngoại lệ ném ra để thực hiện dọn dẹp bộ nhớ/tài nguyên trước khi kết thúc hàm; quy tắc cú pháp bất biến: catch (...) chỉ được dùng ở vị trí CUỐI CÙNG trong khối try-catch (nếu đặt trước sẽ vô hiệu hóa tất cả các lệnh catch đứng sau hoặc gây lỗi biên dịch)."
-        },
-        {
-            "id": "Rethrow_Mechanism",
-            "name": "Re-throwing Exceptions (throw; without operand)",
-            "description": "Chuyển tiếp ngoại lệ (Slide 23-24): sử dụng từ khóa throw; độc lập (không kèm tham số) bên trong khối catch (kể cả trong catch(...)) để ném tiếp ngoại lệ lên mức thực thi cao hơn sau khi dọn dẹp dở dang; khi chuyển tiếp, các catch còn lại trong khối hiện tại bị bỏ qua; bắt bằng tham chiếu để đảm bảo ngoại lệ được chuyển tiếp nguyên vẹn không bị cắt gọt thuộc tính."
-        },
-        {
-            "id": "Stack_Unwinding_Memory_Management",
-            "name": "Stack Unwinding & Memory Management during Exceptions",
-            "description": "Quản lý bộ nhớ và cuộn ngăn xếp Stack Unwinding (Slide 25-26): khi throw, hàm kết thúc và quyền điều khiển trả về mức trên cho đến khi gặp điểm catch; các đối tượng cấp phát tự động trên stack được tự động thu hồi (đối tượng nào constructor đã hoàn tất thì destructor sẽ được tự động gọi); các đối tượng cấp phát động qua con trỏ new (như Airport* a = new Airport) KHÔNG được tự động hủy mà phải giải phóng tường minh (bẫy rò rỉ bộ nhớ)."
-        },
-        {
-            "id": "Standard_Exceptions_Library",
-            "name": "Standard Exception Classes (<exception> & <stdexcept>)",
-            "description": "Các lớp ngoại lệ chuẩn của C++ (Slide 28-33): thư viện <exception> với lớp cơ sở exception và phương thức ảo what(); thư viện <stdexcept> chứa 2 nhánh dẫn xuất chính có constructor nhận chuỗi string: runtime_error (gồm range_error, overflow_error, bad_alloc) và logic_error (gồm domain_error, invalid_argument, length_error, out_of_range); áp dụng invalid_argument thay thế chuỗi string thô."
-        },
-        {
-            "id": "Exception_Specification_Unexpected",
-            "name": "Exception Specifications & unexpected() Function",
-            "description": "Khai báo danh sách ngoại lệ của hàm (Slide 34-36): cú pháp void MyFunction(...) throw(type1, type2) ở cuối hàm/phương thức để giới hạn các kiểu ngoại lệ được phép ném; hàm cam kết không bao giờ ném ngoại lệ void MyFunction(...) throw(); hậu quả khi ném kiểu không có trong khai báo: tự động gọi hàm unexpected() (mặc định gọi terminate()); tùy biến hoạt động của unexpected() bằng hàm set_unexpected()."
-        },
-        {
-            "id": "Inheritance_Exception_Specification",
-            "name": "Exception Specifications in Inheritance & Polymorphism",
-            "description": "Ràng buộc khai báo ngoại lệ khi kế thừa và ghi đè phương thức ảo (Slide 37-40): nguyên lý thể hiện của D là thể hiện của B; lớp dẫn xuất D khi override phương thức ảo của B KHÔNG ĐƯỢC bổ sung kiểu ngoại lệ mới (không được ném rộng hơn B); lớp dẫn xuất ĐƯỢC PHÉP giảm bớt số loại ngoại lệ (ném hẹp hơn B); nếu phiên bản của B chỉ ném lớp dẫn xuất DE thì D không thể ném lớp cơ sở BE."
-        },
-        {
-            "id": "Lifecycle_Constructor_Destructor_Exceptions",
-            "name": "Exceptions in Constructors & Destructors",
-            "description": "Ngoại lệ liên quan đến hàm dựng và hàm hủy (Slide 41-42): Constructor không có giá trị trả về nên throw là cách tốt nhất để báo khởi tạo thất bại (phải dọn dẹp trước khi ném, tránh để đối tượng ở trạng thái dở dang); Destructor TUYỆT ĐỐI không nên ném ngoại lệ (nếu destructor ném ngoại lệ trực tiếp/gián tiếp thì chương trình sẽ bị kết thúc đột ngột); destructor cần tự bắt tất cả ngoại lệ từ các hàm mà nó gọi."
-        },
-        {
-            "id": "Termination_Mechanism",
-            "name": "Program Termination (terminate, abort & set_terminate)",
-            "description": "Cơ chế kết thúc chương trình khi xảy ra sự cố ngoại lệ (Slide 27): hàm terminate() được gọi khi không tìm thấy lệnh catch tương ứng hoặc khi có ngoại lệ ném ra trong quá trình dọn dẹp unwind (destructor ném lỗi); mặc định terminate() gọi abort() lập tức dừng tiến trình; destructor của đối tượng tĩnh & toàn cục sẽ KHÔNG được gọi; cơ chế tùy biến hàm xử lý khi sập bằng hàm set_terminate()."
+            "id": "File_Systems_Disk_Allocation",
+            "name": "Chương 6: Hệ thống File, Phân quyền UNIX, i-node & Cấp phát Đĩa",
+            "description": "Cấu trúc file thực thi (Magic number), thuộc tính file và các thao tác/lời gọi file (OPEN, CREATE), phân quyền UNIX (rwx, owner/group/others, bát phân), cấu trúc phân lớp hệ thống file, i-node, kích thước block, giới hạn dung lượng FAT32, quản lý không gian trống bằng Bitmap và cấp phát liên tục (Contiguous allocation)."
         }
     ],
     "difficulties": {
         "Easy": {
             "name": "Cơ bản",
-            "instruction": "Kiểm tra trực tiếp cú pháp, định nghĩa và nguyên lý cốt lõi của chủ đề được chỉ định. Mã nguồn ngắn gọn (10 - 18 dòng), luồng chạy thẳng thắn, đơn giản, tường minh, không đánh đố hay gài bẫy."
+            "instruction": "Kiểm tra trực tiếp khái niệm, định nghĩa, vai trò của các thành phần hệ điều hành (bit R/M, i-node, Boot block, system call...) hoặc phép tính 1 bước đơn giản. Rõ ràng, tường minh, không gài bẫy."
         },
         "Medium": {
             "name": "Vận dụng",
-            "instruction": "Đòi hỏi vận dụng kết hợp 2-3 khái niệm hoặc xử lý logic đa bước trong chủ đề được chọn. Mã nguồn vừa phải (18 - 28 dòng), yêu cầu người thi hiểu rõ luồng điều khiển và quy tắc ngôn ngữ chuẩn."
+            "instruction": "Đòi hỏi vận dụng kết hợp 2-3 khái niệm hoặc tính toán/truy vết đa bước (tính địa chỉ ảo 2 mức, dung lượng đĩa CHS, cấp phát bộ nhớ First/Best/Worst Fit)."
         },
         "Trap": {
             "name": "Cạm bẫy",
-            "instruction": "Mã nguồn ngắn (15 - 25 dòng) nhưng gài cạm bẫy logic tinh vi, đánh trúng các điểm hiểu nhầm phổ biến, trường hợp biên (edge cases), ngoại lệ cú pháp hoặc quy tắc ngầm định của chủ đề. Bề ngoài trông tưởng hiển nhiên nhưng đáp án thực tế lại khác."
+            "instruction": "Đánh trúng các điểm hiểu nhầm phổ biến trong Hệ điều hành (ví dụ: Internal vs External fragmentation, bit R vs bit M, đổi đơn vị KB/GB/TB theo lũy thừa 2, thứ tự bước system call, hướng di chuyển UP/DOWN của Elevator)."
         },
         "Smokescreen": {
             "name": "Tung hỏa mù",
-            "instruction": "Mã nguồn dài (30 - 45 dòng), có cấu trúc phân tầng, nhiều hàm/khối lệnh hoặc biến phụ nhằm phân tán sự chú ý và làm rối mắt người thi. Tuy nhiên, mấu chốt logic để tìm ra đáp án chỉ xoay quanh một quy tắc trọng tâm duy nhất của chủ đề."
+            "instruction": "Cung cấp nhiều thông số hoặc bảng dữ liệu dài (bảng trang nhiều dòng, chuỗi sự kiện dài, nhiều thuộc tính phụ) nhằm phân tán sự chú ý, nhưng đáp án chỉ phụ thuộc vào một quy tắc trọng tâm duy nhất của chủ đề."
         },
         "Boss": {
             "name": "Trùm cuối",
-            "instruction": "Thử thách đỉnh cao kết hợp chuyên sâu toàn diện: đòi hỏi phân tích vòng đời, quản lý bộ nhớ, truy vết trạng thái biến thiên phức tạp hoặc các ràng buộc cú pháp nghiêm ngặt nhất của chủ đề. Mã nguồn chặt chẽ, tư duy phân tích đa tầng."
+            "instruction": "Bài toán tổng hợp chuyên sâu đòi hỏi phân tích đồng thời nhiều trạng thái biến thiên (chuỗi cấp phát/xóa file trên Bitmap, truy vết NRU/Second Chance nhiều vòng, dịch địa chỉ hex qua bảng trang nhiều mức)."
         }
     },
     "question_types": {
         "Output": {
-            "name": "Dự đoán Output",
-            "instruction": "Yêu cầu theo dõi luồng thực thi và xác định chính xác chuỗi kết quả in ra màn hình console khi chạy chương trình."
+            "name": "Dự đoán Kết quả",
+            "instruction": "Yêu cầu xác định trạng thái cuối cùng của hệ thống (ví dụ: nội dung Bitmap sau chuỗi thao tác cấp phát/xóa file, hoặc trạng thái hàng đợi)."
         },
         "Order_Trace": {
             "name": "Truy vết thứ tự",
-            "instruction": "Yêu cầu xác định chính xác trình tự thực hiện (thời điểm gọi, thứ tự trước/sau, vào/ra) của các hàm, khối lệnh hoặc sự kiện trong vòng đời thực thi của chương trình."
+            "instruction": "Yêu cầu xác định chính xác trình tự thực hiện (các bước gọi system call, thứ tự phục vụ cylinder của thuật toán lập lịch đĩa Elevator/SCAN, hoặc thứ tự trang bị thay thế trong Second Chance/NRU)."
         },
         "Calculation": {
-            "name": "Tính giá trị của biến",
-            "instruction": "Yêu cầu tính toán và xác định chính xác giá trị số học hoặc trạng thái cuối cùng của một hoặc nhiều biến / thuộc tính đối tượng sau khi thực thi các biểu thức, phép gán, toán tử nạp chồng hoặc lời gọi hàm."
+            "name": "Tính toán thông số Hệ điều hành",
+            "instruction": "Yêu cầu tính toán chính xác giá trị số học: độ dài địa chỉ ảo, kích thước trang, PT1/PT2/offset từ địa chỉ hex, dung lượng đĩa HDD theo CHS, hoặc giới hạn dung lượng FAT32."
         },
         "Error_Check": {
-            "name": "Kiểm tra tính hợp lệ & Lỗi",
-            "instruction": "Yêu cầu thẩm định xem đoạn mã có hợp lệ hay không; nhận diện chính xác trạng thái lỗi biên dịch (Compile Error), lỗi thời gian chạy (Runtime Error) hoặc thực thi bình thường."
+            "name": "Nhận diện phát biểu sai",
+            "instruction": "Yêu cầu chỉ ra phát biểu KHÔNG đúng hoặc hành vi bất thường/lỗi thiết kế trong cơ chế quản lý tiến trình, bộ nhớ hoặc hệ thống file."
         },
         "Concept_Apply": {
             "name": "Vận dụng khái niệm",
-            "instruction": "Đánh giá mức độ am hiểu bản chất lý thuyết, phân tích ưu/nhược điểm thiết kế, tính đúng đắn của phát biểu hoặc quy tắc chuẩn mực của ngôn ngữ liên quan đến chủ đề."
+            "instruction": "Đánh giá mức độ am hiểu bản chất lý thuyết Hệ điều hành, phân tích ưu/nhược điểm thuật toán, chức năng các lớp phần mềm I/O hoặc cơ chế đồng bộ hóa."
         },
         "Code_Completion": {
-            "name": "Điền khuyết mã nguồn",
-            "instruction": "Cho một chương trình C++ bị khuyết một biểu thức, cú pháp hoặc lời gọi then chốt tại vị trí ghi chú '// [ĐIỀN CODE TẠI ĐÂY]'. Yêu cầu chọn chính xác đoạn mã cần điền để chương trình biên dịch thành công, đạt mục tiêu thiết kế hoặc cho ra kết quả mong muốn."
+            "name": "Hoàn thiện điền khuyết",
+            "instruction": "Hoàn thiện từ khóa, tên lời gọi hệ thống hoặc cụm từ kỹ thuật còn thiếu tại chỗ trống '_____' trong phát biểu chuyên môn."
         },
         "Multi_Select": {
             "name": "Chọn nhiều đáp án đúng",
             "instruction": "Câu hỏi trắc nghiệm yêu cầu chọn từ 0 hoặc nhiều phương án đúng (hoặc chọn tất cả các ý đúng). Trường 'question_type' trả về BẮT BUỘC có định dạng 'Multi_Select:K' (trong đó K là số lượng ý đúng từ 0 đến tổng số phương án, ví dụ Multi_Select:2 hoặc Multi_Select:3). K đáp án ĐÚNG BẮT BUỘC nằm liên tiếp ở các trường đầu tiên từ 'opt1' đến 'optK'. Các trường 'opt' còn lại là các phương án gây nhiễu/bẫy."
         }
     },
-    "system_instruction": "Bạn là Chuyên gia Khảo thí và Giảng viên Cao cấp về C++ và Lập trình Hướng đối tượng (OOP) trình độ Đại học.\n\nQUY TẮC BẤT BIẾN:\n1. ĐÁP ÁN ĐÚNG: Đối với câu trắc nghiệm chọn đơn thông thường, cột 'opt1' BẮT BUỘC là đáp án chính xác nhất 100%! 'opt2' đến 'opt5' là các phương án gây nhiễu hợp lý (Distractors). Phía client sẽ tự xáo trộn ngẫu nhiên.\n2. SỐ LỰA CHỌN: Có từ 3 đến 5 phương án (tối thiểu opt1..opt3, nếu chỉ có 3 hoặc 4 phương án thì các opt còn lại để chuỗi rỗng \"\"). Phương án nhiễu có thể gồm: 'Lỗi biên dịch', 'Lỗi thời gian chạy (Runtime Error)', 'Đáp án khác', hoặc 'Giá trị rác'.\n3. CHUẨN CODE C++: Viết chuẩn C++11/C++14 có hàm main() hoàn chỉnh, thụt lề 4 spaces, không dùng ký tự đặc biệt.\n4. RANH GIỚI KIẾN THỨC BẮT BUỘC: CHỈ tạo câu hỏi bám sát 100% vào nội dung và phạm vi mô tả của chủ đề (topic) được giao trong từng slot. Tuyệt đối KHÔNG tự ý đưa vào các kỹ thuật, cú pháp hay kiến thức nằm ngoài phạm vi mô tả của chủ đề đó.\n5. ĐỘ CHÍNH XÁC: Tuân thủ chính xác từng hướng dẫn cụ thể của từng slot câu hỏi trong user prompt.\n6. GIẢI THÍCH: Trường 'explanation' nêu rõ bản chất cơ chế bộ nhớ, quy tắc ngôn ngữ hoặc luồng thực thi đứng sau đáp án đúng của chủ đề đó.\n7. QUY TẮC LỖI BIÊN DỊCH: Nếu câu hỏi có phương án liên quan tới lỗi biên dịch (hoặc là đáp án đúng, hoặc phương án nhiễu), nếu không phải dạng bài trắc nghiệm chọn dòng lỗi cụ thể, thì phương án BẮT BUỘC chỉ ghi thẳng chữ: 'Lỗi biên dịch' (và không nói gì thêm, không giải thích lý do trong phương án để tránh lộ đề). Toàn bộ phân tích lý do lỗi ghi vào trường 'explanation'.\n8. QUY TẮC ĐIỀN KHUYẾT MÃ NGUỒN (Code_Completion): Bắt buộc trong mã nguồn C++ phải có chính xác một vị trí đánh dấu là '// [ĐIỀN CODE TẠI ĐÂY]'. Đoạn code trong 'opt1' (đáp án đúng) khi thay thế vào vị trí này phải tạo thành một chương trình C++ hoàn chỉnh, biên dịch thành công 100% bằng g++ -std=c++11 và thực thi đúng logic yêu cầu. Các phương án 'opt2'..'opt5' là các đoạn code sai cú pháp, nhầm lẫn thứ tự tham số, thiếu từ khóa hoặc vi phạm quy tắc OOP.\n9. QUY TẮC CÂU HỎI CHỌN NHIỀU (Multi_Select:K): Nếu câu hỏi có dạng Multi_Select, trường 'question_type' BẮT BUỘC trả về định dạng 'Multi_Select:K' (trong đó K là số lượng ý đúng từ 0 đến số lựa chọn, ví dụ Multi_Select:2 hoặc Multi_Select:3). K đáp án ĐÚNG BẮT BUỘC nằm liên tiếp ở các trường đầu tiên từ 'opt1' đến 'optK' (opt1..optK là đúng). Các trường opt tiếp theo là các phương án gây nhiễu/bẫy. Nội dung câu hỏi nên ghi rõ '(Chọn tất cả đáp án đúng)' hoặc '(Chọn các đáp án đúng)'.",
+    "system_instruction": "Bạn là Chuyên gia Khảo thí và Giảng viên Cao cấp môn Nguyên lý Hệ điều hành (Operating Systems) trình độ Đại học.\n\nQUY TẮC BẤT BIẾN:\n1. ĐÁP ÁN ĐÚNG: Đối với câu trắc nghiệm chọn đơn thông thường, cột 'opt1' BẮT BUỘC là đáp án chính xác nhất 100%! 'opt2' đến 'opt5' là các phương án gây nhiễu hợp lý (Distractors). Phía client sẽ tự xáo trộn ngẫu nhiên.\n2. SỐ LỰA CHỌN: Có từ 3 đến 5 phương án (tối thiểu opt1..opt3, nếu chỉ có 3 hoặc 4 phương án thì các opt còn lại để chuỗi rỗng \"\").\n3. HÌNH THỨC CÂU HỎI LÝ THUYẾT & BẢNG BIỂU: Đặt 'has_code' = false và 'code_content' = \"\". Nếu câu hỏi có dữ liệu dạng bảng (ví dụ bảng trang NRU gồm Loaded, Last Ref, R, M; hoặc bảng thông số tiến trình), hãy trình bày bằng cú pháp Markdown Table (`| Cột 1 | Cột 2 |`) ngay trong trường 'question'.\n4. RANH GIỚI KIẾN THỨC BẮT BUỘC: CHỈ tạo câu hỏi bám sát 100% vào nội dung và phạm vi mô tả của chủ đề (topic) được giao trong từng slot.\n5. ĐỘ CHÍNH XÁC: Các phép tính bit, lũy thừa 2 (1KB = 1024 bytes), dịch địa chỉ hex/nhị phân và thuật toán lập lịch/thay thế trang phải chính xác tuyệt đối.\n6. GIẢI THÍCH: Trường 'explanation' trình bày rõ từng bước tính toán, quy tắc thuật toán hoặc cơ chế Hệ điều hành đứng sau đáp án đúng.\n7. QUY TẮC CÂU HỎI CHỌN NHIỀU (Multi_Select:K): Nếu câu hỏi có dạng Multi_Select, trường 'question_type' BẮT BUỘC trả về định dạng 'Multi_Select:K' (trong đó K là số lượng ý đúng từ 0 đến số lựa chọn, ví dụ Multi_Select:2 hoặc Multi_Select:3). K đáp án ĐÚNG BẮT BUỘC nằm liên tiếp ở các trường đầu tiên từ 'opt1' đến 'optK'. Các trường opt tiếp theo là các phương án gây nhiễu/bẫy. Nội dung câu hỏi nên ghi rõ '(Chọn tất cả đáp án đúng)'.",
     "response_format_schema": {
         "type": "array",
-        "description": "Danh sách các câu hỏi trắc nghiệm C++ theo đúng từng blueprint được giao",
+        "description": "Danh sách các câu hỏi trắc nghiệm môn Nguyên lý Hệ điều hành theo đúng từng blueprint được giao",
         "items": {
             "topic": "Tên chủ đề từ danh sách topics",
             "difficulty": "Easy | Medium | Trap | Smokescreen | Boss",
-            "question_type": "Output | Order_Trace | Calculation | Error_Check | Concept_Apply | Code_Completion | Multi_Select:K",
-            "has_code": true,
-            "question": "Nội dung câu hỏi bằng tiếng Việt rõ ràng, mạch lạc",
-            "code_content": "Mã nguồn C++ hoàn chỉnh nếu has_code = true, nếu has_code = false thì để chuỗi rỗng",
+            "question_type": "Order_Trace | Calculation | Concept_Apply | Error_Check | Output | Code_Completion | Multi_Select:K",
+            "has_code": false,
+            "question": "Nội dung câu hỏi bằng tiếng Việt rõ ràng, mạch lạc (có thể dùng Markdown Table nếu có dữ liệu bảng)",
+            "code_content": "Để chuỗi rỗng \"\"",
             "opt1": "Đáp án ĐÚNG tuyệt đối (hoặc đáp án đúng thứ 1 nếu Multi_Select:K với K >= 1; hoặc phương án gây nhiễu 1 nếu Multi_Select:0)",
             "opt2": "Phương án gây nhiễu 1 (hoặc đáp án đúng thứ 2 nếu Multi_Select:K với K >= 2)",
             "opt3": "Phương án gây nhiễu 2 (hoặc đáp án đúng thứ 3 nếu Multi_Select:K với K >= 3)",
             "opt4": "Phương án gây nhiễu 3 (hoặc đáp án đúng thứ 4 nếu Multi_Select:K với K >= 4, hoặc rỗng)",
             "opt5": "Phương án gây nhiễu 4 (hoặc đáp án đúng thứ 5 nếu Multi_Select:K với K >= 5, hoặc rỗng)",
-            "explanation": "Lời giải thích sâu sắc về bản chất OOP C++ cho câu hỏi này"
+            "explanation": "Lời giải thích chi tiết từng bước tính toán hoặc bản chất Nguyên lý Hệ điều hành cho câu hỏi này"
         }
     }
 }
