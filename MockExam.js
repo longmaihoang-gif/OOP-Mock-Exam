@@ -99,9 +99,9 @@ const DOM = {
 // CƠ CHẾ THEME HỌC THUẬT MẶC ĐỊNH & SECRET GDD OVERRIDE
 // ==========================================================================
 const DEFAULT_THEME = {
-    page_title: "Hệ Thống Thi Thử Trắc Nghiệm C++ OOP",
+    page_title: "Hệ Thống Thi Thử Trắc Nghiệm",
     brand_logo: "💻",
-    brand_title: "HỆ THỐNG THI THỬ TRẮC NGHIỆM C++ OOP",
+    brand_title: "HỆ THỐNG THI THỬ TRẮC NGHIỆM",
     brand_subtext: "",
     lobby_heading: "CHỌN CHẾ ĐỘ THI THỬ",
     lobby_desc: "Vui lòng chọn chế độ làm bài phù hợp để bắt đầu luyện tập hoặc kiểm tra kiến thức!",
@@ -369,7 +369,7 @@ function parseCsvToQuestions(csvText) {
         if (hasTypeCol) {
             // Định dạng mới 12 cột: id,topic,difficulty,question_type,question,code_file,opt1..opt5,explanation
             id = parseInt(row[0]) || i;
-            topic = row[1] || 'OOP';
+            topic = row[1] || 'Tổng hợp';
             difficulty = row[2] || 'Medium';
             question_type = row[3] || 'Output';
             question = decodeSpecialChars(row[4] || 'Câu hỏi');
@@ -379,7 +379,7 @@ function parseCsvToQuestions(csvText) {
         } else {
             // Định dạng cũ 11 cột: id,topic,difficulty,question,code_file,opt1..opt5,explanation
             id = parseInt(row[0]) || i;
-            topic = row[1] || 'OOP';
+            topic = row[1] || 'Tổng hợp';
             difficulty = row[2] || 'Medium';
             question = decodeSpecialChars(row[3] || 'Câu hỏi');
             code_file = row[4] ? row[4].trim() : '';
@@ -578,7 +578,7 @@ async function renderCurrentQuestion() {
     } else {
         DOM.currentModePill.textContent = 'PHÒNG THI THẬT';
     }
-    DOM.topicPill.textContent = q.topic || 'OOP';
+    DOM.topicPill.textContent = q.topic || 'Tổng hợp';
 
     // Cập nhật Độ khó và Phối màu
     DOM.diffPill.textContent = q.difficulty || 'Medium';
